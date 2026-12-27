@@ -10,6 +10,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../members/presentation/members_providers.dart';
+import '../data/clerk_event_auth_service.dart' show formatClerkError;
 import 'event_access_gate.dart';
 
 class SetupScreen extends ConsumerStatefulWidget {
@@ -201,7 +202,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       if (!mounted) return;
       setState(() {
         _clerkStatusIsError = true;
-        _clerkStatusMessage = e.message;
+        _clerkStatusMessage = formatClerkError(e);
       });
     } catch (e) {
       if (!mounted) return;
@@ -257,7 +258,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       if (!mounted) return;
       setState(() {
         _clerkStatusIsError = true;
-        _clerkStatusMessage = e.message;
+        _clerkStatusMessage = formatClerkError(e);
       });
     } on ApiException catch (e) {
       if (!mounted) return;

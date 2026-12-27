@@ -33,5 +33,9 @@ flutter pub get
 flutter gen-l10n
 flutter analyze
 flutter test
-flutter build apk --debug
+
+# Smallest per-ABI release APKs (R8 + resource shrinking + icon tree-shaking)
+flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols
 ```
+
+*(Optional: adding `dev.steenbakker.mobile_scanner.useUnbundled=true` in `android/gradle.properties` saves ~5 MB per ABI by using Google Play Services ML Kit instead of the bundled offline model.)*

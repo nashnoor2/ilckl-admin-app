@@ -2,6 +2,16 @@ import 'package:clerk_auth/clerk_auth.dart' as clerk;
 
 import '../../../core/storage/clerk_secure_persistor.dart';
 
+/// Extracts a human-readable message from [clerk.ClerkError], avoiding the raw
+/// `'{arg} (ERROR RECEIVED FROM SERVER)'` template stored in [error.message].
+String formatClerkError(clerk.ClerkError error) {
+  final arg = error.argument?.trim();
+  if (arg != null && arg.isNotEmpty) {
+    return arg;
+  }
+  return error.toString();
+}
+
 class ClerkAuthSnapshot {
   const ClerkAuthSnapshot({
     required this.isSignedIn,
