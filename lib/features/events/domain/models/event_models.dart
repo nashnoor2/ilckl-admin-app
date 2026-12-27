@@ -52,7 +52,10 @@ class DetEvent {
   final List<EventGroup> groups;
 
   bool get isEventDay => phase.toLowerCase() == 'during';
-  String get routeKey => slug.isNotEmpty ? slug : id;
+
+  /// Prefer immutable event UUID over slug for `/api/v1/events/{idOrSlug}/*`
+  /// so backend `event_id` checks match consistently on `v1.*` QR scans.
+  String get routeKey => id.isNotEmpty ? id : slug;
 
   factory DetEvent.fromJson(Map<String, dynamic> json) {
     final rawGroups = json['groups'];

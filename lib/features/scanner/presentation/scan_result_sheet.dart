@@ -16,6 +16,7 @@ class ScanResultPanel extends ConsumerStatefulWidget {
   const ScanResultPanel({
     super.key,
     required this.idOrSlug,
+    this.eventTitle,
     required this.outcome,
     required this.groups,
     required this.onScanNext,
@@ -23,6 +24,7 @@ class ScanResultPanel extends ConsumerStatefulWidget {
   });
 
   final String idOrSlug;
+  final String? eventTitle;
   final ScanOutcome outcome;
   final List<EventGroup> groups;
   final VoidCallback onScanNext;
@@ -155,6 +157,17 @@ class _ScanResultPanelState extends ConsumerState<ScanResultPanel> {
                           ),
                           const SizedBox(height: 2),
                           Text(outcome.message),
+                          if (outcome.kind == ScanFailureKind.wrongEvent &&
+                              (widget.eventTitle ?? '').isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              l10n.selectedEventLabel(widget.eventTitle!),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

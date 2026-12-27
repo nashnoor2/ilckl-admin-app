@@ -48,7 +48,7 @@ class SelectedEventNotifier extends Notifier<DetEvent?> {
 }
 
 /// Resolves the shared active event used by both Scanner and Check-Ins:
-/// selected event -> persisted lastEventId -> active Event Day -> first event.
+/// selected -> persisted lastEventId -> Event Day (during) -> upcoming (before) -> first.
 DetEvent? resolveActiveEvent(
   List<DetEvent> events, {
   required DetEvent? selected,
@@ -62,11 +62,18 @@ DetEvent? resolveActiveEvent(
   }
   if (lastEventId != null && lastEventId.isNotEmpty) {
     for (final e in events) {
-      if (e.routeKey == lastEventId || e.id == lastEventId) return e;
+      if (e.routeKey == lastEventId ||
+          e.id == lastEventId ||
+          e.slug == lastEventId) {
+        return e;
+      }
     }
   }
   for (final e in events) {
     if (e.isEventDay) return e;
+  }
+  for (final e in events) {
+    if (e.phase.toLowerCase() == 'before') return e;
   }
   return events.first;
 }

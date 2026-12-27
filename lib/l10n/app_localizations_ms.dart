@@ -188,6 +188,11 @@ class AppLocalizationsMs extends AppLocalizations {
   String get scanErrorTitle => 'Imbasan Gagal';
 
   @override
+  String selectedEventLabel(String title) {
+    return 'Acara dipilih: $title';
+  }
+
+  @override
   String checkedInAt(String time) {
     return 'Daftar masuk pada $time';
   }

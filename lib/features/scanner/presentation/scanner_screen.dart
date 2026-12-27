@@ -87,6 +87,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
         ),
         child: ScanResultPanel(
           idOrSlug: event.routeKey,
+          eventTitle: event.title,
           outcome: outcome,
           groups: event.groups,
           onScanNext: () => Navigator.of(sheetCtx).pop(),
@@ -234,7 +235,9 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                   child: TextField(
                     controller: _manualCtrl,
                     focusNode: _manualFocus,
-                    textCapitalization: TextCapitalization.characters,
+                    textCapitalization: TextCapitalization.none,
+                    autocorrect: false,
+                    enableSuggestions: false,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (val) =>
                         _handleCode(val, event: activeEvent, fromManual: true),
@@ -331,6 +334,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                             )
                           : ScanResultPanel(
                               idOrSlug: activeEvent.routeKey,
+                              eventTitle: activeEvent.title,
                               outcome: scanState.lastOutcome!,
                               groups: activeEvent.groups,
                               onScanNext: () => ref

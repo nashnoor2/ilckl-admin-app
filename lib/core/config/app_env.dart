@@ -4,7 +4,7 @@
 class AppEnv {
   AppEnv._();
 
-  static const String appVersion = '1.2.3';
+  static const String appVersion = '1.2.4';
 
   static const String detEventBaseUrl = 'https://events.ilckl.org.my/api/v1';
   static const String ilcklAuthBaseUrl = 'https://admin.ilckl.org.my/api/v1';

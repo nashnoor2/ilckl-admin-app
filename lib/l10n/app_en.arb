@@ -77,6 +77,12 @@
   "scanSuccessTitle": "Checked In",
   "scanDuplicateTitle": "Already Checked In",
   "scanErrorTitle": "Scan Failed",
+  "selectedEventLabel": "Selected event: {title}",
+  "@selectedEventLabel": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
   "checkedInAt": "Checked in at {time}",
   "@checkedInAt": {
     "placeholders": {

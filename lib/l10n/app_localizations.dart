@@ -428,6 +428,12 @@ abstract class AppLocalizations {
   /// **'Scan Failed'**
   String get scanErrorTitle;
 
+  /// No description provided for @selectedEventLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected event: {title}'**
+  String selectedEventLabel(String title);
+
   /// No description provided for @checkedInAt.
   ///
   /// In en, this message translates to:

@@ -77,6 +77,12 @@
   "scanSuccessTitle": "Berjaya Daftar Masuk",
   "scanDuplicateTitle": "Sudah Daftar Masuk",
   "scanErrorTitle": "Imbasan Gagal",
+  "selectedEventLabel": "Acara dipilih: {title}",
+  "@selectedEventLabel": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
   "checkedInAt": "Daftar masuk pada {time}",
   "@checkedInAt": {
     "placeholders": {

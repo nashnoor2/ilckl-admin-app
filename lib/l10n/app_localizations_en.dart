@@ -187,6 +187,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanErrorTitle => 'Scan Failed';
 
   @override
+  String selectedEventLabel(String title) {
+    return 'Selected event: $title';
+  }
+
+  @override
   String checkedInAt(String time) {
     return 'Checked in at $time';
   }
