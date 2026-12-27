@@ -20,13 +20,28 @@ class AppEnv {
     defaultValue: 'https://admin.ilckl.org.my/api/v1',
   );
 
-  /// Public Clerk publishable key (safe for client apps — never embed sk_* secret keys).
-  /// Defaults to the `det-event-registration` development instance; override with
-  /// `--dart-define=CLERK_PUBLISHABLE_KEY=pk_live_...` or in Setup/Settings for production.
+  static const String appVersion = '1.2.0';
+
+  /// Client-safe public Supabase references (never embed `sb_secret_*`).
+  /// Send `supabasePublishableKey` on `apikey` headers only, never as Bearer.
+  static const String supabaseUrl = 'https://livhasrnuadbjbouflbi.supabase.co';
+  static const String supabasePublishableKey =
+      'sb_publishable_SYIclkWVxjkRQ2e-jvM7qg_9hHk7EZD';
+  static const String supabaseJwtIssuer =
+      'https://livhasrnuadbjbouflbi.supabase.co/auth/v1';
+
+  /// Live production Clerk Frontend API & publishable key (client-safe;
+  /// never embed `sk_*` secret keys).
+  static const String clerkFrontendApi = 'https://clerk.events.ilckl.org.my';
+
+  /// Previous development default — migrated automatically to
+  /// [clerkDefaultPublishableKey] in [AppPreferences.load].
+  static const String legacyDevClerkPublishableKey =
+      'pk_test_c3F1YXJlLXRhcGlyLTYzNzYuY2xlcmsuYWNjb3VudHMuZGV2JA';
+
   static const String clerkDefaultPublishableKey = String.fromEnvironment(
     'CLERK_PUBLISHABLE_KEY',
-    defaultValue:
-        'pk_test_c3F1YXJlLXRhcGlyLTYzNzYuY2xlcmsuYWNjb3VudHMuZGV2JA',
+    defaultValue: 'pk_live_Y2xlcmsuZXZlbnRzLmlsY2tsLm9yZy5teSQ',
   );
 
   static bool isClerkTestKey(String key) => key.trim().startsWith('pk_test_');

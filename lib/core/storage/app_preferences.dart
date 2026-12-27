@@ -105,12 +105,19 @@ class AppPreferences {
   static const _kDebugMockMemberAdmin = 'debug_mock_member_admin';
 
   AppSettings load() {
+    var clerkKey = _prefs.getString(_kClerkPublishableKey) ??
+        AppEnv.clerkDefaultPublishableKey;
+    if (clerkKey == AppEnv.legacyDevClerkPublishableKey) {
+      clerkKey = AppEnv.clerkDefaultPublishableKey;
+      // Persist migration asynchronously for devices upgrading from <= v1.1.0.
+      _prefs.setString(_kClerkPublishableKey, clerkKey);
+    }
+
     return AppSettings(
       detEventPreset: _parsePreset(_prefs.getString(_kDetPreset)),
       detEventCustomUrl:
           _prefs.getString(_kDetCustomUrl) ?? AppEnv.detEventDefaultProd,
-      clerkPublishableKey: _prefs.getString(_kClerkPublishableKey) ??
-          AppEnv.clerkDefaultPublishableKey,
+      clerkPublishableKey: clerkKey,
       detEventAuthMode: _parseAuthMode(_prefs.getString(_kDetAuthMode)),
       ilcklPreset: _parsePreset(_prefs.getString(_kIlcklPreset)),
       ilcklCustomUrl:

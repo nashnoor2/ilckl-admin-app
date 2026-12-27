@@ -96,13 +96,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ].join(' · ')
                             : l10n.notSignedIn,
                   ),
-                  trailing: StatusBadge(
-                    label: isTestClerkKey
-                        ? l10n.clerkTestKeyBadge
-                        : l10n.clerkLiveKeyBadge,
-                    tone: isTestClerkKey ? BadgeTone.warning : BadgeTone.success,
-                    compact: true,
-                  ),
+                  trailing: isClerk
+                      ? StatusBadge(
+                          label: isTestClerkKey
+                              ? l10n.clerkTestKeyBadge
+                              : l10n.clerkLiveKeyBadge,
+                          tone: isTestClerkKey
+                              ? BadgeTone.warning
+                              : BadgeTone.success,
+                          compact: true,
+                        )
+                      : null,
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -367,7 +371,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${AppEnv.organizationRegNo} · v1.0.0',
+                    '${AppEnv.organizationRegNo} · v${AppEnv.appVersion}',
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),

@@ -30,6 +30,7 @@ enum ScanFailureKind {
   missingScope, // 403
   notFoundOrRotated, // 404
   wrongEvent, // 409
+  invalidPayload, // 422 (empty or >1000 chars)
   network, // offline / timeout
   other,
 }

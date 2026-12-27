@@ -8,7 +8,8 @@ Unified Flutter admin & check-in app for **Pertubuhan Kehidupan Berdikari OKU KL
 ## Authentication
 
 - **Supabase Unified Login (Primary)**: One login via `https://admin.ilckl.org.my/api/v1/auth/login` authenticates both **Membership** and **DET Event** (verified via ES256 JWKS + `public.members.is_admin ∈ {1, 2, 3}` with 60s cache + `user_roles.supabase_user_id` UUID binding). Both `ilcklAdminDio` and `detEventDio` share a single-flight `SupabaseTokenRefresher`.
-- **Clerk Email OTP (Secondary)**: Passwordless 6-digit email verification code login for `det-event` (`clerk_auth`). Override the default dev publishable key with `--dart-define=CLERK_PUBLISHABLE_KEY=pk_live_...` or in **Server & Clerk Key**.
+- **Clerk Email OTP (Secondary)**: Passwordless 6-digit email verification code login for `det-event` (`clerk_auth`, live issuer `https://clerk.events.ilckl.org.my`, default `pk_live_...` key). Override with `--dart-define=CLERK_PUBLISHABLE_KEY=...` or in **Server & Clerk Key**.
+- **Client-Safe Public References**: `SUPABASE_URL` (`https://livhasrnuadbjbouflbi.supabase.co`), `SUPABASE_JWT_ISSUER` (`.../auth/v1`), and `SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_*`, `apikey` header only).
 - **Copyable Supabase User UUID**: Shown in `EventAccessGate` (when role is `"member"`/`"participant"` or email is unconfirmed) and **Settings** to streamline UUID binding in `det-event` **Admin → Users**.
 
 ## Features

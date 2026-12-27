@@ -15,6 +15,15 @@ class ScannerRepository {
     bool autoCheckIn = true,
   }) async {
     final normalized = TicketCodeValidator.normalizeScanInput(rawToken);
+    if (normalized.isEmpty || normalized.length > 1000) {
+      return ScanFailure(
+        kind: ScanFailureKind.invalidPayload,
+        message: 'Scan payload must be between 1 and 1000 characters.',
+        rawToken: normalized,
+        statusCode: 422,
+      );
+    }
+
     try {
       final response = await dio.post<Map<String, dynamic>>(
         '/events/$idOrSlug/check-in/scan',
@@ -51,6 +60,7 @@ class ScannerRepository {
       ForbiddenException() => ScanFailureKind.missingScope,
       NotFoundException() => ScanFailureKind.notFoundOrRotated,
       ConflictException() => ScanFailureKind.wrongEvent,
+      ValidationException() => ScanFailureKind.invalidPayload,
       NetworkException() => ScanFailureKind.network,
       _ => ScanFailureKind.other,
     };

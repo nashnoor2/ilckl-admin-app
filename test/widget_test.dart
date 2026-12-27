@@ -234,6 +234,8 @@ void main() {
     expect(find.text('Desk API Key'), findsNothing);
     expect(find.text('Scan Setup QR'), findsNothing);
     expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('LIVE KEY'), findsOneWidget);
+    expect(find.text('TEST KEY'), findsNothing);
 
     await tester.tap(find.text('Clerk Sign-In'));
     await tester.pumpAndSettle();

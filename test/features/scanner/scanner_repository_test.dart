@@ -54,6 +54,7 @@ void main() {
     (403, ScanFailureKind.missingScope),
     (404, ScanFailureKind.notFoundOrRotated),
     (409, ScanFailureKind.wrongEvent),
+    (422, ScanFailureKind.invalidPayload),
   ]) {
     test('maps HTTP $code to $expectedKind', () async {
       final repo = repoForStatus(code, {'message': 'err $code'});
@@ -62,6 +63,31 @@ void main() {
       expect((outcome as ScanFailure).kind, expectedKind);
     });
   }
+
+  test('rejects empty and >1000-char scan payloads client-side without HTTP call',
+      () async {
+    var calls = 0;
+    final dio = createDetEventDio(
+      baseUrl: 'https://events.ilckl.org.my/api/v1',
+      authModeProvider: () async => EventAuthMode.supabaseJwt,
+      tokenProvider: (_) async => 'supa-jwt',
+      httpClientAdapter: FakeHttpClientAdapter((_) async {
+        calls++;
+        return FakeHttpClientAdapter.jsonResponse({});
+      }),
+    );
+    final repo = ScannerRepository(dio: dio);
+
+    final empty = await repo.scanTicket(idOrSlug: 'ev-1', rawToken: '   ');
+    final oversized =
+        await repo.scanTicket(idOrSlug: 'ev-1', rawToken: 'a' * 1001);
+
+    expect(empty, isA<ScanFailure>());
+    expect((empty as ScanFailure).kind, ScanFailureKind.invalidPayload);
+    expect(oversized, isA<ScanFailure>());
+    expect((oversized as ScanFailure).kind, ScanFailureKind.invalidPayload);
+    expect(calls, 0);
+  });
 
   test('maps Dio connectionError to ScanFailureKind.network', () async {
     final dio = createDetEventDio(
