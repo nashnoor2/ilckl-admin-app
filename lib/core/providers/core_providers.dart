@@ -421,9 +421,13 @@ class DetEventSessionController extends AsyncNotifier<DetEventSessionState> {
     String? userId,
     String? email,
   }) async {
-    await ref
-        .read(appSettingsProvider.notifier)
-        .setDetEventAuthMode(EventAuthMode.supabaseJwt);
+    final prevMode = ref.read(appSettingsProvider).detEventAuthMode;
+    if (prevMode != EventAuthMode.supabaseJwt) {
+      await ref
+          .read(appSettingsProvider.notifier)
+          .setDetEventAuthMode(EventAuthMode.supabaseJwt);
+      return future;
+    }
     final next = await _fetchMe(
       mode: EventAuthMode.supabaseJwt,
       supabaseUserId: userId,
@@ -434,9 +438,13 @@ class DetEventSessionController extends AsyncNotifier<DetEventSessionState> {
   }
 
   Future<DetEventSessionState> activateClerkSession() async {
-    await ref
-        .read(appSettingsProvider.notifier)
-        .setDetEventAuthMode(EventAuthMode.clerkJwt);
+    final prevMode = ref.read(appSettingsProvider).detEventAuthMode;
+    if (prevMode != EventAuthMode.clerkJwt) {
+      await ref
+          .read(appSettingsProvider.notifier)
+          .setDetEventAuthMode(EventAuthMode.clerkJwt);
+      return future;
+    }
     final next = await _resolveClerk();
     state = AsyncData(next);
     return next;

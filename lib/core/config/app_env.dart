@@ -20,7 +20,7 @@ class AppEnv {
     defaultValue: 'https://admin.ilckl.org.my/api/v1',
   );
 
-  static const String appVersion = '1.2.1';
+  static const String appVersion = '1.2.2';
 
   /// Client-safe public Supabase references (never embed `sb_secret_*`).
   /// Send `supabasePublishableKey` on `apikey` headers only, never as Bearer.

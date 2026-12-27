@@ -58,9 +58,15 @@ class ClerkEventAuthService {
     return auth;
   }
 
+  /// Matches `clerk_auth`'s internal `_kClientKey = r'$client'`.
+  static const String clientPersistorKey = r'$client';
+
   /// Fast check before hitting Clerk network endpoints on app startup.
+  /// Checks the in-memory session first to avoid racing `clerk_auth`'s
+  /// unawaited persistor write immediately after sign-in.
   Future<bool> hasPersistedClient() async {
-    final cached = await _persistor.read<Object?>('client');
+    if (_auth?.user != null) return true;
+    final cached = await _persistor.read<Object?>(clientPersistorKey);
     return cached != null;
   }
 
@@ -134,6 +140,7 @@ class ClerkEventAuthService {
   Future<void> signOut(String publishableKey) async {
     final auth = await _ensureInitialized(publishableKey);
     await auth.signOut();
+    await _persistor.delete(clientPersistorKey);
   }
 
   void dispose() {
