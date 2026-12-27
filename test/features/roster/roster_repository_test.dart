@@ -6,6 +6,7 @@ import 'package:ilckl_admin_app/core/network/dio_clients.dart';
 import 'package:ilckl_admin_app/core/storage/json_cache_store.dart';
 import 'package:ilckl_admin_app/features/roster/data/roster_repository.dart';
 import 'package:ilckl_admin_app/features/roster/domain/models/registration_models.dart';
+import 'package:ilckl_admin_app/features/setup/domain/event_auth_provider.dart';
 
 import '../../helpers/fake_http_adapter.dart';
 
@@ -28,7 +29,8 @@ void main() {
     var online = true;
     final dio = createDetEventDio(
       baseUrl: 'https://events.ilckl.org.my/api/v1',
-      tokenProvider: () async => 'detevt_test',
+      authModeProvider: () async => EventAuthMode.supabaseJwt,
+      tokenProvider: (_) async => 'supa-jwt',
       httpClientAdapter: FakeHttpClientAdapter((options) async {
         if (!online) {
           throw DioException(

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,8 +8,10 @@ import '../../../core/config/app_env.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/date_time_utils.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../members/presentation/members_providers.dart';
+import '../../setup/domain/event_auth_provider.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -31,87 +34,113 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) setState(() => _lastCached = dt);
   }
 
-  Future<void> _disconnectDetEvent() async {
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.disconnectConfirmTitle),
-        content: Text(l10n.disconnectConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppTokens.roseError,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.disconnectScannerKey),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      await ref.read(detEventTokenProvider.notifier).clearToken();
-    }
-  }
+  String _roleSourceLabel(AppLocalizations l10n, String? source) =>
+      switch (source?.toLowerCase()) {
+        'supabase_sync' => l10n.roleSourceSync,
+        'local' => l10n.roleSourceLocal,
+        'env' => l10n.roleSourceEnv,
+        _ => '',
+      };
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(appSettingsProvider);
     final settingsCtrl = ref.read(appSettingsProvider.notifier);
-    final detToken = ref.watch(detEventTokenProvider).value;
+    final detSession = ref.watch(detEventSessionProvider).value;
     final ilcklAuth = ref.watch(ilcklAuthControllerProvider).value;
+    final isClerk = detSession?.mode == EventAuthMode.clerkJwt;
+    final isSupabaseDet = detSession?.mode == EventAuthMode.supabaseJwt;
+    final isTestClerkKey = AppEnv.isClerkTestKey(settings.clerkPublishableKey);
+    final roleSource = _roleSourceLabel(l10n, detSession?.user?.roleSource);
+    final supaUuid = detSession?.supabaseUserId;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
         padding: const EdgeInsets.all(AppTokens.spaceLg),
         children: [
-          // DET Event Section
-          _SectionTitle(l10n.settingsDetSection),
+          // DET Event Auth Section
+          _SectionTitle(l10n.detEventAuthSection),
           Card(
             child: Column(
               children: [
                 ListTile(
                   leading: Icon(
-                    (detToken ?? '').isNotEmpty
+                    (detSession?.isConfigured ?? false)
                         ? Icons.verified_user_rounded
-                        : Icons.vpn_key_outlined,
-                    color: (detToken ?? '').isNotEmpty
+                        : Icons.account_circle_outlined,
+                    color: (detSession?.hasStaffOrAdminAccess ?? false)
                         ? AppTokens.emeraldSuccess
                         : AppTokens.amberWarning,
                   ),
                   title: Text(settings.detEventBaseUrl),
                   subtitle: Text(
-                    (detToken ?? '').isNotEmpty
-                        ? 'Key connected (${detToken!.substring(0, detToken.length.clamp(0, 10))}…)'
-                        : 'No scanner key stored',
+                    isSupabaseDet
+                        ? [
+                            l10n.supabaseConnectedLabel(
+                              detSession?.user?.email ?? detSession?.email ?? '-',
+                              detSession?.user?.displayAdminBadge ?? 'member',
+                            ),
+                            if (roleSource.isNotEmpty) roleSource,
+                          ].join(' · ')
+                        : isClerk
+                            ? [
+                                l10n.clerkConnectedLabel(
+                                  detSession?.user?.email ??
+                                      detSession?.email ??
+                                      '-',
+                                  detSession?.user?.displayAdminBadge ?? 'member',
+                                ),
+                                if (roleSource.isNotEmpty) roleSource,
+                              ].join(' · ')
+                            : l10n.notSignedIn,
+                  ),
+                  trailing: StatusBadge(
+                    label: isTestClerkKey
+                        ? l10n.clerkTestKeyBadge
+                        : l10n.clerkLiveKeyBadge,
+                    tone: isTestClerkKey ? BadgeTone.warning : BadgeTone.success,
+                    compact: true,
                   ),
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.qr_code_2_rounded),
-                  title: Text(l10n.reconfigureScannerKey),
+                  leading: const Icon(Icons.confirmation_number_outlined),
+                  title: Text(l10n.myTicketsTitle),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push('/tickets'),
+                ),
+                if (detSession?.isConfigured ?? false) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.refresh_rounded),
+                    title: Text(l10n.recheckAccess),
+                    subtitle: Text(l10n.recheckCacheHint),
+                    onTap: () =>
+                        ref.read(detEventSessionProvider.notifier).recheckAccess(),
+                  ),
+                ],
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.swap_horiz_rounded),
+                  title: Text(l10n.switchSignInMethod),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/setup?reconfigure=1'),
                 ),
-                if ((detToken ?? '').isNotEmpty) ...[
+                if (isClerk) ...[
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(
-                      Icons.link_off_rounded,
+                      Icons.logout_rounded,
                       color: AppTokens.roseError,
                     ),
                     title: Text(
-                      l10n.disconnectScannerKey,
+                      '${l10n.signOut} (Clerk)',
                       style: const TextStyle(color: AppTokens.roseError),
                     ),
-                    onTap: _disconnectDetEvent,
+                    onTap: () =>
+                        ref.read(detEventSessionProvider.notifier).signOutClerk(),
                   ),
                 ],
               ],
@@ -149,12 +178,46 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                     ],
                   ),
+                  if (supaUuid != null && supaUuid.isNotEmpty) ...[
+                    const Divider(height: 22),
+                    Text(
+                      l10n.supabaseUuidLabel,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SelectableText(
+                            supaUuid,
+                            style: const TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: l10n.copy,
+                          icon: const Icon(Icons.copy_rounded),
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: supaUuid));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(l10n.copied)),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
                   if (ilcklAuth != null && ilcklAuth.isSignedIn) ...[
                     const Divider(height: 22),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.account_circle_rounded),
                       title: Text(ilcklAuth.email ?? '-'),
+                      subtitle: Text(l10n.signOutIlcklNote),
                       trailing: TextButton(
                         onPressed: () => ref
                             .read(ilcklAuthControllerProvider.notifier)

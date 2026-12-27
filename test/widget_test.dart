@@ -13,6 +13,10 @@ import 'package:ilckl_admin_app/features/members/presentation/member_admin_tab.d
 import 'package:ilckl_admin_app/features/roster/domain/models/registration_models.dart';
 import 'package:ilckl_admin_app/features/scanner/domain/models/scan_models.dart';
 import 'package:ilckl_admin_app/features/scanner/presentation/scan_result_sheet.dart';
+import 'package:ilckl_admin_app/features/setup/domain/det_event_user.dart';
+import 'package:ilckl_admin_app/features/setup/domain/event_auth_provider.dart';
+import 'package:ilckl_admin_app/features/setup/presentation/event_access_gate.dart';
+import 'package:ilckl_admin_app/features/setup/presentation/setup_screen.dart';
 import 'package:ilckl_admin_app/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -207,6 +211,84 @@ void main() {
 
     expect(find.text('API Admin Menunggu Pelancaran Pelayan'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'SetupScreen defaults to ILCKL Login and exposes Clerk Email OTP without Desk API Key',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      _wrapWithApp(
+        const SetupScreen(),
+        overrides: [
+          appPreferencesProvider.overrideWithValue(AppPreferences(prefs)),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('ILCKL Login'), findsOneWidget);
+    expect(find.text('Clerk Sign-In'), findsOneWidget);
+    expect(find.text('Desk API Key'), findsNothing);
+    expect(find.text('Scan Setup QR'), findsNothing);
+    expect(find.text('Sign In'), findsOneWidget);
+
+    await tester.tap(find.text('Clerk Sign-In'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Send Code'), findsOneWidget);
+  });
+
+  testWidgets(
+      'EventAccessGate shows member role, copyable Supabase UUID, tickets CTA, and 48dp buttons',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      _wrapWithApp(
+        const Scaffold(
+          body: EventAccessGate(
+            session: DetEventSessionState(
+              mode: EventAuthMode.supabaseJwt,
+              supabaseUserId: '550e8400-e29b-41d4-a716-446655440000',
+              email: 'member@ilckl.org',
+              user: DetEventUser(
+                provider: 'supabase',
+                userId: '550e8400-e29b-41d4-a716-446655440000',
+                supabaseUserId: '550e8400-e29b-41d4-a716-446655440000',
+                email: 'member@ilckl.org',
+                role: 'member',
+              ),
+              issue: EventAccessIssue.roleRequired,
+            ),
+          ),
+        ),
+        overrides: [
+          appPreferencesProvider.overrideWithValue(AppPreferences(prefs)),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Staff or Admin Role Required'), findsOneWidget);
+    expect(find.text('550e8400-e29b-41d4-a716-446655440000'), findsOneWidget);
+    expect(find.text('View My Event Tickets'), findsOneWidget);
+    expect(find.text('Re-check Access'), findsOneWidget);
+    expect(
+      tester
+          .getSize(find.widgetWithText(FilledButton, 'View My Event Tickets'))
+          .height,
+      greaterThanOrEqualTo(48),
+    );
+    expect(
+      tester
+          .getSize(find.widgetWithText(OutlinedButton, 'Re-check Access'))
+          .height,
+      greaterThanOrEqualTo(48),
+    );
   });
 }
 

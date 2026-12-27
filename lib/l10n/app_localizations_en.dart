@@ -598,4 +598,162 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accessibilitySummary =>
       'Respects system dynamic text size, high-contrast WCAG AA tokens, 48dp touch targets, and TalkBack / VoiceOver announcements.';
+
+  @override
+  String get authTabClerk => 'Clerk Sign-In';
+
+  @override
+  String get authTabApiKey => 'Desk API Key';
+
+  @override
+  String get clerkSignInSubtitle =>
+      'Sign in with your staff or admin email using a one-time verification code (no password needed).';
+
+  @override
+  String get sendCode => 'Send Code';
+
+  @override
+  String get resendCode => 'Resend Code';
+
+  @override
+  String get otpCodeLabel => 'Verification Code';
+
+  @override
+  String get otpCodeHint => '6-digit code sent to your email';
+
+  @override
+  String otpCodeSent(String email) {
+    return 'Verification code sent to $email.';
+  }
+
+  @override
+  String get verifyAndSignIn => 'Verify & Sign In';
+
+  @override
+  String get changeEmail => 'Change email';
+
+  @override
+  String get clerkKeyLabel => 'Clerk Publishable Key';
+
+  @override
+  String get clerkTestKeyBadge => 'TEST KEY';
+
+  @override
+  String get clerkLiveKeyBadge => 'LIVE KEY';
+
+  @override
+  String get clerkServerSettings => 'Server & Clerk Key';
+
+  @override
+  String get roleRequiredTitle => 'Staff or Admin Role Required';
+
+  @override
+  String roleRequiredSubtitle(String email, String role) {
+    return 'Signed in as $email (role: $role). Ask an ILCKL administrator to assign the staff or admin role in DET Event.';
+  }
+
+  @override
+  String get adminRoleRequiredStats =>
+      'Event stats require the admin role in DET Event (or a stats:read desk key).';
+
+  @override
+  String get adminRoleRequiredAudit =>
+      'Audit logs require the admin role in DET Event (or an audit:read desk key).';
+
+  @override
+  String clerkConnectedLabel(String email, String role) {
+    return 'Clerk · $email ($role)';
+  }
+
+  @override
+  String get authNotConfiguredTitle => 'Sign In to Access';
+
+  @override
+  String get authTabSupabase => 'ILCKL Login';
+
+  @override
+  String get supabaseSignInSubtitle =>
+      'Sign in once with your ILCKL account to unlock both Events and Membership.';
+
+  @override
+  String get supabaseUuidLabel => 'Supabase User UUID';
+
+  @override
+  String get copyUuidHint =>
+      'Share this UUID with an admin to bind your role in DET Event → Admin Users.';
+
+  @override
+  String get recheckAccess => 'Re-check Access';
+
+  @override
+  String get recheckCacheHint => 'Role updates take up to 60 seconds to sync.';
+
+  @override
+  String get continueToMembers => 'Continue to My Membership';
+
+  @override
+  String get emailUnconfirmedTitle => 'Email Confirmation Required';
+
+  @override
+  String get emailUnconfirmedSubtitle =>
+      'Confirm your email address in Supabase before accessing DET Event check-in tools. You can still use Members.';
+
+  @override
+  String get verificationFailedTitle => 'Unable to Verify Event Access';
+
+  @override
+  String get switchSignInMethod => 'Switch Sign-In Method';
+
+  @override
+  String supabaseConnectedLabel(String email, String role) {
+    return 'Supabase · $email ($role)';
+  }
+
+  @override
+  String get signOutIlcklNote =>
+      'Also signs out of DET Event if Supabase login is active.';
+
+  @override
+  String get roleMember => 'member';
+
+  @override
+  String get roleParticipant => 'participant';
+
+  @override
+  String get roleSourceSync => 'Synced from ILCKL';
+
+  @override
+  String get roleSourceLocal => 'Local override';
+
+  @override
+  String get roleSourceEnv => 'Env admin';
+
+  @override
+  String get myTicketsTitle => 'My Event Tickets';
+
+  @override
+  String get viewMyTickets => 'View My Event Tickets';
+
+  @override
+  String get noTicketsTitle => 'No event tickets found';
+
+  @override
+  String get noTicketsSubtitle =>
+      'Tickets registered under your email will appear here with QR codes for check-in.';
+
+  @override
+  String get expandQr => 'Expand QR';
+
+  @override
+  String get ticketQrNote =>
+      'Present this QR code or manual code at the registration desk.';
+
+  @override
+  String get ticketCodeLabel => 'Ticket Code';
+
+  @override
+  String get detEventAuthSection => 'DET Event Sign-In';
+
+  @override
+  String get notSignedIn => 'Not signed in';
 }

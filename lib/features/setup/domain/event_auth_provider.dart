@@ -1,32 +1,16 @@
-import '../../../core/storage/secure_token_store.dart';
-
+/// Active authentication provider for `det-event` (`events.ilckl.org.my/api/v1`).
+///
+/// Mutually exclusive per device:
+/// - [supabaseJwt]: Unified ILCKL Supabase login (primary — also authenticates
+///   against `admin.ilckl.org.my/api/v1`).
+/// - [clerkJwt]: Clerk Email OTP login (secondary — `det-event` only).
 enum EventAuthMode {
-  apiKey,
-  /// Reserved extension point for future Clerk session JWT support.
+  supabaseJwt,
   clerkJwt,
 }
 
-/// Auth abstraction for `det-event` so Clerk JWT can replace or sit alongside
-/// revocable `detevt_*` API keys without modifying feature repositories.
 abstract class EventAuthProvider {
   EventAuthMode get mode;
   Future<String?> getBearerToken();
   Future<void> clear();
-}
-
-class ApiKeyEventAuthProvider implements EventAuthProvider {
-  ApiKeyEventAuthProvider(this._tokenStore);
-
-  final SecureTokenStore _tokenStore;
-
-  @override
-  EventAuthMode get mode => EventAuthMode.apiKey;
-
-  @override
-  Future<String?> getBearerToken() => _tokenStore.readDetEventToken();
-
-  Future<void> saveApiKey(String key) => _tokenStore.writeDetEventToken(key);
-
-  @override
-  Future<void> clear() => _tokenStore.clearDetEventToken();
 }

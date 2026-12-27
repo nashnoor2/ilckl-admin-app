@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilckl_admin_app/core/network/dio_clients.dart';
 import 'package:ilckl_admin_app/features/scanner/data/scanner_repository.dart';
 import 'package:ilckl_admin_app/features/scanner/domain/models/scan_models.dart';
+import 'package:ilckl_admin_app/features/setup/domain/event_auth_provider.dart';
 
 import '../../helpers/fake_http_adapter.dart';
 
@@ -10,7 +11,8 @@ void main() {
   ScannerRepository repoForStatus(int statusCode, Map<String, dynamic> body) {
     final dio = createDetEventDio(
       baseUrl: 'https://events.ilckl.org.my/api/v1',
-      tokenProvider: () async => 'detevt_test',
+      authModeProvider: () async => EventAuthMode.supabaseJwt,
+      tokenProvider: (_) async => 'supa-jwt',
       httpClientAdapter: FakeHttpClientAdapter(
         (_) async => FakeHttpClientAdapter.jsonResponse(body, statusCode: statusCode),
       ),
@@ -64,7 +66,8 @@ void main() {
   test('maps Dio connectionError to ScanFailureKind.network', () async {
     final dio = createDetEventDio(
       baseUrl: 'https://events.ilckl.org.my/api/v1',
-      tokenProvider: () async => 'detevt_test',
+      authModeProvider: () async => EventAuthMode.supabaseJwt,
+      tokenProvider: (_) async => 'supa-jwt',
       httpClientAdapter: FakeHttpClientAdapter(
         (opts) async => throw DioException(
           requestOptions: opts,

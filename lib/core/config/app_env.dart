@@ -20,6 +20,21 @@ class AppEnv {
     defaultValue: 'https://admin.ilckl.org.my/api/v1',
   );
 
+  /// Public Clerk publishable key (safe for client apps — never embed sk_* secret keys).
+  /// Defaults to the `det-event-registration` development instance; override with
+  /// `--dart-define=CLERK_PUBLISHABLE_KEY=pk_live_...` or in Setup/Settings for production.
+  static const String clerkDefaultPublishableKey = String.fromEnvironment(
+    'CLERK_PUBLISHABLE_KEY',
+    defaultValue:
+        'pk_test_c3F1YXJlLXRhcGlyLTYzNzYuY2xlcmsuYWNjb3VudHMuZGV2JA',
+  );
+
+  static bool isClerkTestKey(String key) => key.trim().startsWith('pk_test_');
+  static bool isValidClerkPublishableKey(String key) {
+    final trimmed = key.trim();
+    return trimmed.startsWith('pk_test_') || trimmed.startsWith('pk_live_');
+  }
+
   static const String detEventLocalIos = 'http://localhost:8417/api/v1';
   static const String detEventLocalAndroid = 'http://10.0.2.2:8417/api/v1';
 

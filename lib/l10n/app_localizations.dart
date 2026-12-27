@@ -1225,6 +1225,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Respects system dynamic text size, high-contrast WCAG AA tokens, 48dp touch targets, and TalkBack / VoiceOver announcements.'**
   String get accessibilitySummary;
+
+  /// No description provided for @authTabClerk.
+  ///
+  /// In en, this message translates to:
+  /// **'Clerk Sign-In'**
+  String get authTabClerk;
+
+  /// No description provided for @authTabApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Desk API Key'**
+  String get authTabApiKey;
+
+  /// No description provided for @clerkSignInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your staff or admin email using a one-time verification code (no password needed).'**
+  String get clerkSignInSubtitle;
+
+  /// No description provided for @sendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Code'**
+  String get sendCode;
+
+  /// No description provided for @resendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend Code'**
+  String get resendCode;
+
+  /// No description provided for @otpCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification Code'**
+  String get otpCodeLabel;
+
+  /// No description provided for @otpCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code sent to your email'**
+  String get otpCodeHint;
+
+  /// No description provided for @otpCodeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code sent to {email}.'**
+  String otpCodeSent(String email);
+
+  /// No description provided for @verifyAndSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify & Sign In'**
+  String get verifyAndSignIn;
+
+  /// No description provided for @changeEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email'**
+  String get changeEmail;
+
+  /// No description provided for @clerkKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Clerk Publishable Key'**
+  String get clerkKeyLabel;
+
+  /// No description provided for @clerkTestKeyBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'TEST KEY'**
+  String get clerkTestKeyBadge;
+
+  /// No description provided for @clerkLiveKeyBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE KEY'**
+  String get clerkLiveKeyBadge;
+
+  /// No description provided for @clerkServerSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Server & Clerk Key'**
+  String get clerkServerSettings;
+
+  /// No description provided for @roleRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff or Admin Role Required'**
+  String get roleRequiredTitle;
+
+  /// No description provided for @roleRequiredSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {email} (role: {role}). Ask an ILCKL administrator to assign the staff or admin role in DET Event.'**
+  String roleRequiredSubtitle(String email, String role);
+
+  /// No description provided for @adminRoleRequiredStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Event stats require the admin role in DET Event (or a stats:read desk key).'**
+  String get adminRoleRequiredStats;
+
+  /// No description provided for @adminRoleRequiredAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit logs require the admin role in DET Event (or an audit:read desk key).'**
+  String get adminRoleRequiredAudit;
+
+  /// No description provided for @clerkConnectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Clerk · {email} ({role})'**
+  String clerkConnectedLabel(String email, String role);
+
+  /// No description provided for @authNotConfiguredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In to Access'**
+  String get authNotConfiguredTitle;
+
+  /// No description provided for @authTabSupabase.
+  ///
+  /// In en, this message translates to:
+  /// **'ILCKL Login'**
+  String get authTabSupabase;
+
+  /// No description provided for @supabaseSignInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in once with your ILCKL account to unlock both Events and Membership.'**
+  String get supabaseSignInSubtitle;
+
+  /// No description provided for @supabaseUuidLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Supabase User UUID'**
+  String get supabaseUuidLabel;
+
+  /// No description provided for @copyUuidHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this UUID with an admin to bind your role in DET Event → Admin Users.'**
+  String get copyUuidHint;
+
+  /// No description provided for @recheckAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-check Access'**
+  String get recheckAccess;
+
+  /// No description provided for @recheckCacheHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Role updates take up to 60 seconds to sync.'**
+  String get recheckCacheHint;
+
+  /// No description provided for @continueToMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to My Membership'**
+  String get continueToMembers;
+
+  /// No description provided for @emailUnconfirmedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email Confirmation Required'**
+  String get emailUnconfirmedTitle;
+
+  /// No description provided for @emailUnconfirmedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your email address in Supabase before accessing DET Event check-in tools. You can still use Members.'**
+  String get emailUnconfirmedSubtitle;
+
+  /// No description provided for @verificationFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to Verify Event Access'**
+  String get verificationFailedTitle;
+
+  /// No description provided for @switchSignInMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch Sign-In Method'**
+  String get switchSignInMethod;
+
+  /// No description provided for @supabaseConnectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Supabase · {email} ({role})'**
+  String supabaseConnectedLabel(String email, String role);
+
+  /// No description provided for @signOutIlcklNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Also signs out of DET Event if Supabase login is active.'**
+  String get signOutIlcklNote;
+
+  /// No description provided for @roleMember.
+  ///
+  /// In en, this message translates to:
+  /// **'member'**
+  String get roleMember;
+
+  /// No description provided for @roleParticipant.
+  ///
+  /// In en, this message translates to:
+  /// **'participant'**
+  String get roleParticipant;
+
+  /// No description provided for @roleSourceSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced from ILCKL'**
+  String get roleSourceSync;
+
+  /// No description provided for @roleSourceLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local override'**
+  String get roleSourceLocal;
+
+  /// No description provided for @roleSourceEnv.
+  ///
+  /// In en, this message translates to:
+  /// **'Env admin'**
+  String get roleSourceEnv;
+
+  /// No description provided for @myTicketsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Event Tickets'**
+  String get myTicketsTitle;
+
+  /// No description provided for @viewMyTickets.
+  ///
+  /// In en, this message translates to:
+  /// **'View My Event Tickets'**
+  String get viewMyTickets;
+
+  /// No description provided for @noTicketsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No event tickets found'**
+  String get noTicketsTitle;
+
+  /// No description provided for @noTicketsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tickets registered under your email will appear here with QR codes for check-in.'**
+  String get noTicketsSubtitle;
+
+  /// No description provided for @expandQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand QR'**
+  String get expandQr;
+
+  /// No description provided for @ticketQrNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Present this QR code or manual code at the registration desk.'**
+  String get ticketQrNote;
+
+  /// No description provided for @ticketCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket Code'**
+  String get ticketCodeLabel;
+
+  /// No description provided for @detEventAuthSection.
+  ///
+  /// In en, this message translates to:
+  /// **'DET Event Sign-In'**
+  String get detEventAuthSection;
+
+  /// No description provided for @notSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in'**
+  String get notSignedIn;
 }
 
 class _AppLocalizationsDelegate

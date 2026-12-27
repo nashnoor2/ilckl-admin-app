@@ -207,5 +207,75 @@
   "noCachedData": "Belum ada data cache.",
   "debugMockToggleLabel": "Pratonton Admin Ahli dengan data palsu",
   "debugMockToggleSubtitle": "Tersedia dalam binaan nyahpijat sahaja.",
-  "accessibilitySummary": "Menyokong saiz teks dinamik sistem, kontras tinggi WCAG AA, sasaran sentuhan 48dp, dan pengumuman TalkBack / VoiceOver."
+  "accessibilitySummary": "Menyokong saiz teks dinamik sistem, kontras tinggi WCAG AA, sasaran sentuhan 48dp, dan pengumuman TalkBack / VoiceOver.",
+  "authTabClerk": "Log Masuk Clerk",
+  "authTabApiKey": "Kunci API Meja",
+  "clerkSignInSubtitle": "Log masuk dengan e-mel staf atau admin anda menggunakan kod pengesahan sekali guna (tiada kata laluan diperlukan).",
+  "sendCode": "Hantar Kod",
+  "resendCode": "Hantar Semula Kod",
+  "otpCodeLabel": "Kod Pengesahan",
+  "otpCodeHint": "Kod 6 digit dihantar ke e-mel anda",
+  "otpCodeSent": "Kod pengesahan dihantar ke {email}.",
+  "@otpCodeSent": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
+  "verifyAndSignIn": "Sahkan & Log Masuk",
+  "changeEmail": "Tukar e-mel",
+  "clerkKeyLabel": "Kunci Awam Clerk (Publishable Key)",
+  "clerkTestKeyBadge": "KUNCI UJIAN",
+  "clerkLiveKeyBadge": "KUNCI PRODUKSI",
+  "clerkServerSettings": "Pelayan & Kunci Clerk",
+  "roleRequiredTitle": "Peranan Staf atau Admin Diperlukan",
+  "roleRequiredSubtitle": "Log masuk sebagai {email} (peranan: {role}). Minta pentadbir ILCKL memberikan peranan staff atau admin dalam DET Event.",
+  "@roleRequiredSubtitle": {
+    "placeholders": {
+      "email": { "type": "String" },
+      "role": { "type": "String" }
+    }
+  },
+  "adminRoleRequiredStats": "Statistik acara memerlukan peranan admin dalam DET Event (atau kunci stats:read).",
+  "adminRoleRequiredAudit": "Log audit memerlukan peranan admin dalam DET Event (atau kunci audit:read).",
+  "clerkConnectedLabel": "Clerk · {email} ({role})",
+  "@clerkConnectedLabel": {
+    "placeholders": {
+      "email": { "type": "String" },
+      "role": { "type": "String" }
+    }
+  },
+  "authNotConfiguredTitle": "Log Masuk untuk Akses",
+  "authTabSupabase": "Log Masuk ILCKL",
+  "supabaseSignInSubtitle": "Log masuk sekali dengan akaun ILCKL anda untuk membuka Acara dan Keahlian.",
+  "supabaseUuidLabel": "UUID Pengguna Supabase",
+  "copyUuidHint": "Kongsi UUID ini dengan admin untuk memautkan peranan anda dalam DET Event → Admin Users.",
+  "recheckAccess": "Semak Semula Akses",
+  "recheckCacheHint": "Perubahan peranan mengambil masa sehingga 60 saat untuk disegerakkan.",
+  "continueToMembers": "Teruskan ke Keahlian Saya",
+  "emailUnconfirmedTitle": "Pengesahan E-mel Diperlukan",
+  "emailUnconfirmedSubtitle": "Sahkan alamat e-mel anda dalam Supabase sebelum menggunakan alat daftar masuk DET Event. Anda masih boleh menggunakan tab Ahli.",
+  "verificationFailedTitle": "Gagal Mengesahkan Akses Acara",
+  "switchSignInMethod": "Tukar Kaedah Log Masuk",
+  "supabaseConnectedLabel": "Supabase · {email} ({role})",
+  "@supabaseConnectedLabel": {
+    "placeholders": {
+      "email": { "type": "String" },
+      "role": { "type": "String" }
+    }
+  },
+  "signOutIlcklNote": "Turut log keluar daripada DET Event jika log masuk Supabase aktif.",
+  "roleMember": "ahli",
+  "roleParticipant": "peserta",
+  "roleSourceSync": "Disegerakkan dari ILCKL",
+  "roleSourceLocal": "Gantian tempatan",
+  "roleSourceEnv": "Admin env",
+  "myTicketsTitle": "Tiket Acara Saya",
+  "viewMyTickets": "Lihat Tiket Acara Saya",
+  "noTicketsTitle": "Tiada tiket acara ditemui",
+  "noTicketsSubtitle": "Tiket yang didaftarkan bawah e-mel anda akan dipaparkan di sini bersama kod QR.",
+  "expandQr": "Besarkan QR",
+  "ticketQrNote": "Tunjukkan kod QR atau kod manual ini di meja pendaftaran.",
+  "ticketCodeLabel": "Kod Tiket",
+  "detEventAuthSection": "Log Masuk DET Event",
+  "notSignedIn": "Belum log masuk"
 }

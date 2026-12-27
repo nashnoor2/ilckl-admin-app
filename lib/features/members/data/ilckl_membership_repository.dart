@@ -75,6 +75,8 @@ class IlcklMembershipRepository {
         accessToken: session.accessToken,
         refreshToken: session.refreshToken,
         expiresInSeconds: session.expiresIn,
+        userId: session.user.id,
+        email: session.user.email,
       );
       return session;
     } on DioException catch (e) {

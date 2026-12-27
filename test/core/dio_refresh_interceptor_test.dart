@@ -1,42 +1,37 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilckl_admin_app/core/network/dio_clients.dart';
+import 'package:ilckl_admin_app/core/network/supabase_token_refresher.dart';
 import 'package:ilckl_admin_app/core/storage/secure_token_store.dart';
+import 'package:ilckl_admin_app/features/setup/domain/event_auth_provider.dart';
 
 import '../helpers/fake_http_adapter.dart';
 
 class _InMemoryTokenStore extends SecureTokenStore {
-  String? detToken = 'detevt_desk_key';
   String? accessToken = 'expired-access';
   String? refreshToken = 'valid-refresh';
-  DateTime? expiresAt;
 
   @override
-  Future<String?> readDetEventToken() async => detToken;
-
-  @override
-  Future<({String? accessToken, String? refreshToken, DateTime? expiresAt})>
-      readIlcklTokens() async => (
-            accessToken: accessToken,
-            refreshToken: refreshToken,
-            expiresAt: expiresAt,
-          );
+  Future<StoredIlcklTokens> readIlcklTokens() async => StoredIlcklTokens(
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+      );
 
   @override
   Future<void> writeIlcklTokens({
     required String accessToken,
     required String refreshToken,
     required int expiresInSeconds,
+    String? userId,
+    String? email,
   }) async {
     this.accessToken = accessToken;
     this.refreshToken = refreshToken;
-    expiresAt = DateTime.now().toUtc().add(Duration(seconds: expiresInSeconds));
   }
 
   @override
   Future<void> clearIlcklTokens() async {
     accessToken = null;
     refreshToken = null;
-    expiresAt = null;
   }
 }
 
@@ -47,8 +42,11 @@ void main() {
     var refreshCalls = 0;
     var expiredCount = 0;
 
-    final adapter = FakeHttpClientAdapter((options) async {
-      if (options.path.endsWith('/auth/refresh')) {
+    final refresher = SupabaseTokenRefresher(
+      ilcklAdminBaseUrl: 'https://admin.ilckl.org.my/api/v1',
+      tokenStore: store,
+      onSessionExpired: () => expiredCount++,
+      httpClientAdapter: FakeHttpClientAdapter((_) async {
         refreshCalls++;
         await Future<void>.delayed(const Duration(milliseconds: 25));
         return FakeHttpClientAdapter.jsonResponse({
@@ -57,23 +55,22 @@ void main() {
           'token_type': 'bearer',
           'expires_in': 3600,
         });
-      }
-
-      if (options.headers['Authorization'] == 'Bearer fresh-access') {
-        return FakeHttpClientAdapter.jsonResponse({'ok': true});
-      }
-
-      return FakeHttpClientAdapter.jsonResponse(
-        {'message': 'Token expired'},
-        statusCode: 401,
-      );
-    });
+      }),
+    );
 
     final ilcklDio = createIlcklAdminDio(
       baseUrl: 'https://admin.ilckl.org.my/api/v1',
       tokenStore: store,
-      onSessionExpired: () => expiredCount++,
-      httpClientAdapter: adapter,
+      supabaseRefresher: refresher,
+      httpClientAdapter: FakeHttpClientAdapter((options) async {
+        if (options.headers['Authorization'] == 'Bearer fresh-access') {
+          return FakeHttpClientAdapter.jsonResponse({'ok': true});
+        }
+        return FakeHttpClientAdapter.jsonResponse(
+          {'message': 'Token expired'},
+          statusCode: 401,
+        );
+      }),
     );
 
     final results = await Future.wait([
@@ -91,37 +88,45 @@ void main() {
     }
   });
 
-  test('detEventDio and ilcklAdminDio never leak tokens cross-host', () async {
+  test('ilcklAdminDio and clerk-mode detEventDio never cross-send tokens',
+      () async {
     final store = _InMemoryTokenStore();
     String? detSeenAuth;
     String? ilcklSeenAuth;
 
-    final detAdapter = FakeHttpClientAdapter((options) async {
-      detSeenAuth = options.headers['Authorization']?.toString();
-      return FakeHttpClientAdapter.jsonResponse({'data': []});
-    });
-
-    final ilcklAdapter = FakeHttpClientAdapter((options) async {
-      ilcklSeenAuth = options.headers['Authorization']?.toString();
-      return FakeHttpClientAdapter.jsonResponse({'data': {}});
-    });
+    final refresher = SupabaseTokenRefresher(
+      ilcklAdminBaseUrl: 'https://admin.ilckl.org.my/api/v1',
+      tokenStore: store,
+      onSessionExpired: () {},
+      httpClientAdapter: FakeHttpClientAdapter(
+        (_) async => FakeHttpClientAdapter.jsonResponse({}),
+      ),
+    );
 
     final detDio = createDetEventDio(
       baseUrl: 'https://events.ilckl.org.my/api/v1',
-      tokenProvider: store.readDetEventToken,
-      httpClientAdapter: detAdapter,
+      authModeProvider: () async => EventAuthMode.clerkJwt,
+      tokenProvider: (_) async => 'clerk-tok',
+      supabaseRefresher: refresher,
+      httpClientAdapter: FakeHttpClientAdapter((options) async {
+        detSeenAuth = options.headers['Authorization']?.toString();
+        return FakeHttpClientAdapter.jsonResponse({'data': []});
+      }),
     );
     final ilcklDio = createIlcklAdminDio(
       baseUrl: 'https://admin.ilckl.org.my/api/v1',
       tokenStore: store,
-      onSessionExpired: () {},
-      httpClientAdapter: ilcklAdapter,
+      supabaseRefresher: refresher,
+      httpClientAdapter: FakeHttpClientAdapter((options) async {
+        ilcklSeenAuth = options.headers['Authorization']?.toString();
+        return FakeHttpClientAdapter.jsonResponse({'data': {}});
+      }),
     );
 
     await detDio.get<Map<String, dynamic>>('/events');
     await ilcklDio.get<Map<String, dynamic>>('/me');
 
-    expect(detSeenAuth, 'Bearer detevt_desk_key');
+    expect(detSeenAuth, 'Bearer clerk-tok');
     expect(ilcklSeenAuth, 'Bearer expired-access');
   });
 }

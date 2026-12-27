@@ -2,12 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/setup/domain/event_auth_provider.dart';
 import '../config/app_env.dart';
 
 class AppSettings {
   const AppSettings({
     required this.detEventPreset,
     required this.detEventCustomUrl,
+    required this.clerkPublishableKey,
+    required this.detEventAuthMode,
     required this.ilcklPreset,
     required this.ilcklCustomUrl,
     required this.localeCode,
@@ -21,6 +24,8 @@ class AppSettings {
 
   final EnvironmentPreset detEventPreset;
   final String detEventCustomUrl;
+  final String clerkPublishableKey;
+  final EventAuthMode? detEventAuthMode;
   final EnvironmentPreset ilcklPreset;
   final String ilcklCustomUrl;
   final String? localeCode; // null = system, 'en', 'ms'
@@ -48,6 +53,8 @@ class AppSettings {
   AppSettings copyWith({
     EnvironmentPreset? detEventPreset,
     String? detEventCustomUrl,
+    String? clerkPublishableKey,
+    EventAuthMode? Function()? detEventAuthMode,
     EnvironmentPreset? ilcklPreset,
     String? ilcklCustomUrl,
     String? Function()? localeCode,
@@ -61,6 +68,9 @@ class AppSettings {
     return AppSettings(
       detEventPreset: detEventPreset ?? this.detEventPreset,
       detEventCustomUrl: detEventCustomUrl ?? this.detEventCustomUrl,
+      clerkPublishableKey: clerkPublishableKey ?? this.clerkPublishableKey,
+      detEventAuthMode:
+          detEventAuthMode != null ? detEventAuthMode() : this.detEventAuthMode,
       ilcklPreset: ilcklPreset ?? this.ilcklPreset,
       ilcklCustomUrl: ilcklCustomUrl ?? this.ilcklCustomUrl,
       localeCode: localeCode != null ? localeCode() : this.localeCode,
@@ -82,6 +92,8 @@ class AppPreferences {
 
   static const _kDetPreset = 'det_event_preset';
   static const _kDetCustomUrl = 'det_event_custom_url';
+  static const _kClerkPublishableKey = 'clerk_publishable_key';
+  static const _kDetAuthMode = 'det_event_auth_mode';
   static const _kIlcklPreset = 'ilckl_preset';
   static const _kIlcklCustomUrl = 'ilckl_custom_url';
   static const _kLocaleCode = 'locale_code';
@@ -97,6 +109,9 @@ class AppPreferences {
       detEventPreset: _parsePreset(_prefs.getString(_kDetPreset)),
       detEventCustomUrl:
           _prefs.getString(_kDetCustomUrl) ?? AppEnv.detEventDefaultProd,
+      clerkPublishableKey: _prefs.getString(_kClerkPublishableKey) ??
+          AppEnv.clerkDefaultPublishableKey,
+      detEventAuthMode: _parseAuthMode(_prefs.getString(_kDetAuthMode)),
       ilcklPreset: _parsePreset(_prefs.getString(_kIlcklPreset)),
       ilcklCustomUrl:
           _prefs.getString(_kIlcklCustomUrl) ?? AppEnv.ilcklAdminDefaultProd,
@@ -115,6 +130,11 @@ class AppPreferences {
     await Future.wait([
       _prefs.setString(_kDetPreset, settings.detEventPreset.name),
       _prefs.setString(_kDetCustomUrl, settings.detEventCustomUrl),
+      _prefs.setString(_kClerkPublishableKey, settings.clerkPublishableKey),
+      if (settings.detEventAuthMode == null)
+        _prefs.remove(_kDetAuthMode)
+      else
+        _prefs.setString(_kDetAuthMode, settings.detEventAuthMode!.name),
       _prefs.setString(_kIlcklPreset, settings.ilcklPreset.name),
       _prefs.setString(_kIlcklCustomUrl, settings.ilcklCustomUrl),
       if (settings.localeCode == null)
@@ -141,6 +161,13 @@ class AppPreferences {
       if (value.name == raw) return value;
     }
     return EnvironmentPreset.production;
+  }
+
+  EventAuthMode? _parseAuthMode(String? raw) {
+    for (final value in EventAuthMode.values) {
+      if (value.name == raw) return value;
+    }
+    return null;
   }
 
   ThemeMode _parseThemeMode(String? raw) {

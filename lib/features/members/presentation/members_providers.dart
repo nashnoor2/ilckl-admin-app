@@ -68,7 +68,7 @@ class IlcklAuthController extends AsyncNotifier<IlcklAuthState> {
     });
 
     final tokens = await ref.read(secureTokenStoreProvider).readIlcklTokens();
-    if (tokens.accessToken == null || tokens.accessToken!.isEmpty) {
+    if (!tokens.hasAccessToken) {
       return const IlcklAuthState(status: IlcklAuthStatus.unauthenticated);
     }
 
@@ -113,6 +113,11 @@ class IlcklAuthController extends AsyncNotifier<IlcklAuthState> {
         ),
       );
     }
+    // Automatically switch DET Event to the same Supabase JWT.
+    await ref.read(detEventSessionProvider.notifier).activateSupabaseSession(
+          userId: session.user.id,
+          email: session.user.email,
+        );
   }
 
   Future<void> refreshProfile() async {
@@ -153,6 +158,7 @@ class IlcklAuthController extends AsyncNotifier<IlcklAuthState> {
 
   Future<void> logout() async {
     await ref.read(ilcklMembershipRepositoryProvider).logout();
+    await ref.read(detEventSessionProvider.notifier).onSupabaseSignedOut();
     state = const AsyncData(
       IlcklAuthState(status: IlcklAuthStatus.unauthenticated),
     );

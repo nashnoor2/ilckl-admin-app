@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ilckl_admin_app/core/network/api_exception.dart';
 import 'package:ilckl_admin_app/core/network/dio_clients.dart';
+import 'package:ilckl_admin_app/core/network/supabase_token_refresher.dart';
 import 'package:ilckl_admin_app/core/storage/secure_token_store.dart';
 import 'package:ilckl_admin_app/features/members/data/ilckl_membership_repository.dart';
 import 'package:ilckl_admin_app/features/members/domain/models/member_models.dart';
@@ -9,15 +10,22 @@ import '../../helpers/fake_http_adapter.dart';
 
 class _MemStore extends SecureTokenStore {
   @override
-  Future<({String? accessToken, String? refreshToken, DateTime? expiresAt})>
-      readIlcklTokens() async => (
-            accessToken: 'jwt-123',
-            refreshToken: 'ref-123',
-            expiresAt: null,
-          );
+  Future<StoredIlcklTokens> readIlcklTokens() async => const StoredIlcklTokens(
+        accessToken: 'jwt-123',
+        refreshToken: 'ref-123',
+      );
 }
 
 void main() {
+  SupabaseTokenRefresher makeRefresher() => SupabaseTokenRefresher(
+        ilcklAdminBaseUrl: 'https://admin.ilckl.org.my/api/v1',
+        tokenStore: _MemStore(),
+        onSessionExpired: () {},
+        httpClientAdapter: FakeHttpClientAdapter(
+          (_) async => FakeHttpClientAdapter.jsonResponse({}),
+        ),
+      );
+
   test('PATCH /me sends strictly allowlisted fields', () async {
     Map<String, dynamic>? sentBody;
     final adapter = FakeHttpClientAdapter((options) async {
@@ -35,7 +43,7 @@ void main() {
     final dio = createIlcklAdminDio(
       baseUrl: 'https://admin.ilckl.org.my/api/v1',
       tokenStore: _MemStore(),
-      onSessionExpired: () {},
+      supabaseRefresher: makeRefresher(),
       httpClientAdapter: adapter,
     );
     final repo = IlcklMembershipRepository(dio: dio, tokenStore: _MemStore());
@@ -82,7 +90,7 @@ void main() {
     final dio = createIlcklAdminDio(
       baseUrl: 'https://admin.ilckl.org.my/api/v1',
       tokenStore: _MemStore(),
-      onSessionExpired: () {},
+      supabaseRefresher: makeRefresher(),
       httpClientAdapter: adapter,
     );
     final repo = IlcklMembershipRepository(dio: dio, tokenStore: _MemStore());

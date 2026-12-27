@@ -10,6 +10,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../events/domain/models/event_models.dart';
 import '../../events/presentation/events_providers.dart';
 import '../../roster/presentation/walk_in_sheet.dart';
+import '../../setup/presentation/event_access_gate.dart';
 import '../domain/models/scan_models.dart';
 import 'scan_result_sheet.dart';
 import 'scanner_controller.dart';
@@ -80,6 +81,10 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     };
     await ref.read(scanFeedbackServiceProvider).announce(context, announcement);
 
+    if (outcome is ScanFailure && outcome.kind == ScanFailureKind.missingScope) {
+      await ref.read(detEventSessionProvider.notifier).recheckAccess();
+    }
+
     if (fromManual) {
       _manualCtrl.clear();
       if (ref.read(appSettingsProvider).continuousWedgeMode) {
@@ -123,16 +128,12 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final token = ref.watch(detEventTokenProvider).value ?? '';
-    if (token.isEmpty) {
+    final session = ref.watch(detEventSessionProvider).value;
+    if (session == null || !session.hasStaffOrAdminAccess) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.scannerTitle)),
-        body: EmptyErrorState(
-          icon: Icons.vpn_key_outlined,
-          title: l10n.rosterNeedsAuthTitle,
-          subtitle: l10n.setupSubtitle,
-          actionLabel: l10n.reconfigureScannerKey,
-          onAction: () => context.push('/setup?reconfigure=1'),
+        body: EventAccessGate(
+          session: session ?? const DetEventSessionState(),
         ),
       );
     }

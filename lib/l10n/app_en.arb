@@ -207,5 +207,75 @@
   "noCachedData": "No cached data yet.",
   "debugMockToggleLabel": "Preview Member Admin with fake data",
   "debugMockToggleSubtitle": "Available only in debug builds.",
-  "accessibilitySummary": "Respects system dynamic text size, high-contrast WCAG AA tokens, 48dp touch targets, and TalkBack / VoiceOver announcements."
+  "accessibilitySummary": "Respects system dynamic text size, high-contrast WCAG AA tokens, 48dp touch targets, and TalkBack / VoiceOver announcements.",
+  "authTabClerk": "Clerk Sign-In",
+  "authTabApiKey": "Desk API Key",
+  "clerkSignInSubtitle": "Sign in with your staff or admin email using a one-time verification code (no password needed).",
+  "sendCode": "Send Code",
+  "resendCode": "Resend Code",
+  "otpCodeLabel": "Verification Code",
+  "otpCodeHint": "6-digit code sent to your email",
+  "otpCodeSent": "Verification code sent to {email}.",
+  "@otpCodeSent": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
+  "verifyAndSignIn": "Verify & Sign In",
+  "changeEmail": "Change email",
+  "clerkKeyLabel": "Clerk Publishable Key",
+  "clerkTestKeyBadge": "TEST KEY",
+  "clerkLiveKeyBadge": "LIVE KEY",
+  "clerkServerSettings": "Server & Clerk Key",
+  "roleRequiredTitle": "Staff or Admin Role Required",
+  "roleRequiredSubtitle": "Signed in as {email} (role: {role}). Ask an ILCKL administrator to assign the staff or admin role in DET Event.",
+  "@roleRequiredSubtitle": {
+    "placeholders": {
+      "email": { "type": "String" },
+      "role": { "type": "String" }
+    }
+  },
+  "adminRoleRequiredStats": "Event stats require the admin role in DET Event (or a stats:read desk key).",
+  "adminRoleRequiredAudit": "Audit logs require the admin role in DET Event (or an audit:read desk key).",
+  "clerkConnectedLabel": "Clerk · {email} ({role})",
+  "@clerkConnectedLabel": {
+    "placeholders": {
+      "email": { "type": "String" },
+      "role": { "type": "String" }
+    }
+  },
+  "authNotConfiguredTitle": "Sign In to Access",
+  "authTabSupabase": "ILCKL Login",
+  "supabaseSignInSubtitle": "Sign in once with your ILCKL account to unlock both Events and Membership.",
+  "supabaseUuidLabel": "Supabase User UUID",
+  "copyUuidHint": "Share this UUID with an admin to bind your role in DET Event → Admin Users.",
+  "recheckAccess": "Re-check Access",
+  "recheckCacheHint": "Role updates take up to 60 seconds to sync.",
+  "continueToMembers": "Continue to My Membership",
+  "emailUnconfirmedTitle": "Email Confirmation Required",
+  "emailUnconfirmedSubtitle": "Confirm your email address in Supabase before accessing DET Event check-in tools. You can still use Members.",
+  "verificationFailedTitle": "Unable to Verify Event Access",
+  "switchSignInMethod": "Switch Sign-In Method",
+  "supabaseConnectedLabel": "Supabase · {email} ({role})",
+  "@supabaseConnectedLabel": {
+    "placeholders": {
+      "email": { "type": "String" },
+      "role": { "type": "String" }
+    }
+  },
+  "signOutIlcklNote": "Also signs out of DET Event if Supabase login is active.",
+  "roleMember": "member",
+  "roleParticipant": "participant",
+  "roleSourceSync": "Synced from ILCKL",
+  "roleSourceLocal": "Local override",
+  "roleSourceEnv": "Env admin",
+  "myTicketsTitle": "My Event Tickets",
+  "viewMyTickets": "View My Event Tickets",
+  "noTicketsTitle": "No event tickets found",
+  "noTicketsSubtitle": "Tickets registered under your email will appear here with QR codes for check-in.",
+  "expandQr": "Expand QR",
+  "ticketQrNote": "Present this QR code or manual code at the registration desk.",
+  "ticketCodeLabel": "Ticket Code",
+  "detEventAuthSection": "DET Event Sign-In",
+  "notSignedIn": "Not signed in"
 }

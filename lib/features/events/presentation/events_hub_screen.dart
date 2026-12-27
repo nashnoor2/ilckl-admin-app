@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/widgets/empty_error_state.dart';
 import '../../../core/widgets/offline_banner.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../setup/presentation/event_access_gate.dart';
 import '../domain/models/event_models.dart';
 import 'event_workspace_screen.dart';
 import 'events_providers.dart';
@@ -21,6 +23,7 @@ class EventsHubScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final eventsAsync = ref.watch(eventsControllerProvider);
     final selected = ref.watch(selectedEventProvider);
+    final session = ref.watch(detEventSessionProvider).value;
     final isWideTablet =
         MediaQuery.sizeOf(context).width >= AppTokens.wideTabletBreakpoint;
 
@@ -28,9 +31,15 @@ class EventsHubScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(l10n.eventsTitle),
         actions: [
+          if (session?.isConfigured ?? false)
+            IconButton(
+              tooltip: l10n.myTicketsTitle,
+              icon: const Icon(Icons.confirmation_number_outlined),
+              onPressed: () => context.push('/tickets'),
+            ),
           IconButton(
-            tooltip: l10n.setupTitle,
-            icon: const Icon(Icons.vpn_key_rounded),
+            tooltip: l10n.switchSignInMethod,
+            icon: const Icon(Icons.account_circle_outlined),
             onPressed: () => context.push('/setup?reconfigure=1'),
           ),
           IconButton(
@@ -74,6 +83,21 @@ class EventsHubScreen extends ConsumerWidget {
 
           final listPane = Column(
             children: [
+              if (session != null && session.isBlocked)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppTokens.spaceLg,
+                    AppTokens.spaceLg,
+                    AppTokens.spaceLg,
+                    0,
+                  ),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppTokens.spaceLg),
+                      child: EventAccessGate(session: session, embedded: true),
+                    ),
+                  ),
+                ),
               if (result.isFromCache && result.cachedAt != null)
                 OfflineBanner(
                   message: l10n.offlineBanner(

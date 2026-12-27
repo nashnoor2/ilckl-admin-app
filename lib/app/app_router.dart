@@ -9,6 +9,7 @@ import '../features/members/presentation/members_hub_screen.dart';
 import '../features/scanner/presentation/scanner_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/setup/presentation/setup_screen.dart';
+import '../features/tickets/presentation/my_tickets_screen.dart';
 import '../l10n/app_localizations.dart';
 
 final initialRouteProvider = Provider<String>((ref) => '/setup');
@@ -24,6 +25,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => SetupScreen(
           isReconfiguring: state.uri.queryParameters['reconfigure'] == '1',
         ),
+      ),
+      GoRoute(
+        path: '/tickets',
+        builder: (context, state) => const MyTicketsScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

@@ -1,15 +1,23 @@
-import 'dart:async';
-
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../features/setup/domain/event_auth_provider.dart';
 import '../storage/secure_token_store.dart';
+import 'supabase_token_refresher.dart';
 
 /// Builds a Dio client exclusively for `det-event` (`events.ilckl.org.my/api/v1`).
-/// Isolated from `ilcklAdminDio` so `detevt_*` API keys never leak cross-host.
+///
+/// - Sends the Bearer JWT for the active [EventAuthMode] only (`supabaseJwt`
+///   or `clerkJwt`).
+/// - On `401` in `supabaseJwt` mode, uses the shared [supabaseRefresher] once
+///   and retries; if refresh fails, `supabaseRefresher` clears tokens and fires
+///   `onSessionExpired`.
+/// - Never refreshes on `403`, and never touches Supabase tokens in `clerkJwt` mode.
 Dio createDetEventDio({
   required String baseUrl,
-  required Future<String?> Function() tokenProvider,
+  required Future<EventAuthMode?> Function() authModeProvider,
+  required Future<String?> Function(EventAuthMode mode) tokenProvider,
+  SupabaseTokenRefresher? supabaseRefresher,
   HttpClientAdapter? httpClientAdapter,
 }) {
   final dio = Dio(
@@ -30,16 +38,11 @@ Dio createDetEventDio({
   }
 
   dio.interceptors.add(
-    InterceptorsWrapper(
-      onRequest: (options, handler) async {
-        final token = await tokenProvider();
-        if (token != null && token.isNotEmpty) {
-          options.headers['Authorization'] = 'Bearer $token';
-        } else {
-          options.headers.remove('Authorization');
-        }
-        handler.next(options);
-      },
+    _DetEventAuthInterceptor(
+      dio: dio,
+      authModeProvider: authModeProvider,
+      tokenProvider: tokenProvider,
+      supabaseRefresher: supabaseRefresher,
     ),
   );
 
@@ -50,99 +53,35 @@ Dio createDetEventDio({
   return dio;
 }
 
-/// Builds a Dio client exclusively for `ilckl-admin` (`admin.ilckl.org.my/api/v1`)
-/// with a single-flight JWT refresh interceptor (`Completer` lock).
-Dio createIlcklAdminDio({
-  required String baseUrl,
-  required SecureTokenStore tokenStore,
-  required VoidCallback onSessionExpired,
-  HttpClientAdapter? httpClientAdapter,
-}) {
-  final dio = Dio(
-    BaseOptions(
-      baseUrl: baseUrl,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 15),
-      sendTimeout: const Duration(seconds: 15),
-      headers: const {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      },
-    ),
-  );
-
-  // Separate bare Dio avoids recursion during `/auth/refresh`.
-  final refreshDio = Dio(
-    BaseOptions(
-      baseUrl: baseUrl,
-      connectTimeout: const Duration(seconds: 12),
-      receiveTimeout: const Duration(seconds: 12),
-      sendTimeout: const Duration(seconds: 12),
-      headers: const {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      },
-    ),
-  );
-
-  if (httpClientAdapter != null) {
-    dio.httpClientAdapter = httpClientAdapter;
-    refreshDio.httpClientAdapter = httpClientAdapter;
-  }
-
-  dio.interceptors.add(
-    SingleFlightRefreshInterceptor(
-      dio: dio,
-      refreshDio: refreshDio,
-      tokenStore: tokenStore,
-      onSessionExpired: onSessionExpired,
-    ),
-  );
-
-  if (kDebugMode) {
-    dio.interceptors.add(_RedactedDebugLogInterceptor(label: 'ILCKL-ADMIN'));
-  }
-
-  return dio;
-}
-
-class SingleFlightRefreshInterceptor extends Interceptor {
-  SingleFlightRefreshInterceptor({
+class _DetEventAuthInterceptor extends Interceptor {
+  _DetEventAuthInterceptor({
     required this.dio,
-    required this.refreshDio,
-    required this.tokenStore,
-    required this.onSessionExpired,
+    required this.authModeProvider,
+    required this.tokenProvider,
+    required this.supabaseRefresher,
   });
 
   final Dio dio;
-  final Dio refreshDio;
-  final SecureTokenStore tokenStore;
-  final VoidCallback onSessionExpired;
-
-  Completer<String?>? _refreshInFlight;
-
-  bool _isAuthEndpoint(String path) {
-    return path.endsWith('/auth/login') ||
-        path.endsWith('/auth/refresh') ||
-        path.endsWith('/auth/logout');
-  }
+  final Future<EventAuthMode?> Function() authModeProvider;
+  final Future<String?> Function(EventAuthMode mode) tokenProvider;
+  final SupabaseTokenRefresher? supabaseRefresher;
 
   @override
   Future<void> onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    if (options.extra['skipAuth'] == true) {
-      handler.next(options);
-      return;
-    }
-
-    final existingHeader = options.headers['Authorization'];
-    if (existingHeader == null) {
-      final tokens = await tokenStore.readIlcklTokens();
-      if (tokens.accessToken != null && tokens.accessToken!.isNotEmpty) {
-        options.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
+    final mode = await authModeProvider();
+    options.extra['_detAuthMode'] = mode;
+    if (mode != null && options.extra['skipAuth'] != true) {
+      final token = await tokenProvider(mode);
+      if (token != null && token.isNotEmpty) {
+        options.headers['Authorization'] = 'Bearer $token';
+      } else {
+        options.headers.remove('Authorization');
       }
+    } else if (options.extra['skipAuth'] == true) {
+      options.headers.remove('Authorization');
     }
     handler.next(options);
   }
@@ -154,16 +93,19 @@ class SingleFlightRefreshInterceptor extends Interceptor {
   ) async {
     final status = err.response?.statusCode;
     final options = err.requestOptions;
+    final mode = options.extra['_detAuthMode'] as EventAuthMode?;
 
+    // Strict 401 refresh ONLY for active Supabase JWT mode; never on 403 or Clerk.
     if (status != 401 ||
+        mode != EventAuthMode.supabaseJwt ||
+        supabaseRefresher == null ||
         options.extra['_retried'] == true ||
-        options.extra['skipRefresh'] == true ||
-        _isAuthEndpoint(options.path)) {
+        options.extra['skipRefresh'] == true) {
       handler.next(err);
       return;
     }
 
-    final newAccessToken = await _refreshSingleFlight();
+    final newAccessToken = await supabaseRefresher!.refresh();
     if (newAccessToken == null || newAccessToken.isEmpty) {
       handler.next(err);
       return;
@@ -186,57 +128,122 @@ class SingleFlightRefreshInterceptor extends Interceptor {
       handler.next(retryErr);
     }
   }
+}
 
-  Future<String?> _refreshSingleFlight() async {
-    final inFlight = _refreshInFlight;
-    if (inFlight != null) {
-      return inFlight.future;
+/// Builds a Dio client exclusively for `ilckl-admin` (`admin.ilckl.org.my/api/v1`)
+/// sharing the same [SupabaseTokenRefresher] lock as `detEventDio`.
+Dio createIlcklAdminDio({
+  required String baseUrl,
+  required SecureTokenStore tokenStore,
+  required SupabaseTokenRefresher supabaseRefresher,
+  HttpClientAdapter? httpClientAdapter,
+}) {
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: baseUrl,
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 15),
+      sendTimeout: const Duration(seconds: 15),
+      headers: const {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
+    ),
+  );
+
+  if (httpClientAdapter != null) {
+    dio.httpClientAdapter = httpClientAdapter;
+  }
+
+  dio.interceptors.add(
+    _IlcklAuthInterceptor(
+      dio: dio,
+      tokenStore: tokenStore,
+      supabaseRefresher: supabaseRefresher,
+    ),
+  );
+
+  if (kDebugMode) {
+    dio.interceptors.add(_RedactedDebugLogInterceptor(label: 'ILCKL-ADMIN'));
+  }
+
+  return dio;
+}
+
+class _IlcklAuthInterceptor extends Interceptor {
+  _IlcklAuthInterceptor({
+    required this.dio,
+    required this.tokenStore,
+    required this.supabaseRefresher,
+  });
+
+  final Dio dio;
+  final SecureTokenStore tokenStore;
+  final SupabaseTokenRefresher supabaseRefresher;
+
+  bool _isAuthEndpoint(String path) {
+    return path.endsWith('/auth/login') ||
+        path.endsWith('/auth/refresh') ||
+        path.endsWith('/auth/logout');
+  }
+
+  @override
+  Future<void> onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
+    if (options.extra['skipAuth'] == true) {
+      handler.next(options);
+      return;
     }
 
-    final completer = Completer<String?>();
-    _refreshInFlight = completer;
+    final existingHeader = options.headers['Authorization'];
+    if (existingHeader == null) {
+      final tokens = await tokenStore.readIlcklTokens();
+      if (tokens.hasAccessToken) {
+        options.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
+      }
+    }
+    handler.next(options);
+  }
+
+  @override
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final status = err.response?.statusCode;
+    final options = err.requestOptions;
+
+    if (status != 401 ||
+        options.extra['_retried'] == true ||
+        options.extra['skipRefresh'] == true ||
+        _isAuthEndpoint(options.path)) {
+      handler.next(err);
+      return;
+    }
+
+    final newAccessToken = await supabaseRefresher.refresh();
+    if (newAccessToken == null || newAccessToken.isEmpty) {
+      handler.next(err);
+      return;
+    }
 
     try {
-      final current = await tokenStore.readIlcklTokens();
-      final refreshToken = current.refreshToken;
-      if (refreshToken == null || refreshToken.isEmpty) {
-        await tokenStore.clearIlcklTokens();
-        onSessionExpired();
-        completer.complete(null);
-        return null;
-      }
-
-      final response = await refreshDio.post<Map<String, dynamic>>(
-        '/auth/refresh',
-        data: {'refresh_token': refreshToken},
+      final retryOptions = options.copyWith(
+        headers: {
+          ...options.headers,
+          'Authorization': 'Bearer $newAccessToken',
+        },
+        extra: {
+          ...options.extra,
+          '_retried': true,
+        },
       );
-
-      final body = response.data;
-      final access = body?['access_token']?.toString();
-      final nextRefresh = body?['refresh_token']?.toString();
-      final expiresIn = (body?['expires_in'] as num?)?.toInt() ?? 3600;
-
-      if (access == null || access.isEmpty || nextRefresh == null || nextRefresh.isEmpty) {
-        await tokenStore.clearIlcklTokens();
-        onSessionExpired();
-        completer.complete(null);
-        return null;
-      }
-
-      await tokenStore.writeIlcklTokens(
-        accessToken: access,
-        refreshToken: nextRefresh,
-        expiresInSeconds: expiresIn,
-      );
-      completer.complete(access);
-      return access;
-    } catch (_) {
-      await tokenStore.clearIlcklTokens();
-      onSessionExpired();
-      completer.complete(null);
-      return null;
-    } finally {
-      _refreshInFlight = null;
+      final response = await dio.fetch<dynamic>(retryOptions);
+      handler.resolve(response);
+    } on DioException catch (retryErr) {
+      handler.next(retryErr);
     }
   }
 }

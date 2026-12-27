@@ -11,6 +11,7 @@ import '../../../core/widgets/kpi_tile.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../roster/presentation/roster_tab.dart';
 import '../../roster/presentation/walk_in_sheet.dart';
+import '../../setup/presentation/event_access_gate.dart';
 import '../domain/models/event_models.dart';
 import 'events_providers.dart';
 
@@ -31,8 +32,8 @@ class EventWorkspaceScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final detailAsync = ref.watch(eventDetailProvider(idOrSlug));
     final event = detailAsync.value ?? initialEvent;
-    final hasToken =
-        (ref.watch(detEventTokenProvider).value ?? '').isNotEmpty;
+    final session = ref.watch(detEventSessionProvider).value;
+    final hasAccess = session?.hasStaffOrAdminAccess ?? false;
 
     return DefaultTabController(
       length: 3,
@@ -45,7 +46,7 @@ class EventWorkspaceScreen extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
           ),
           actions: [
-            if (hasToken)
+            if (hasAccess)
               IconButton(
                 tooltip: l10n.walkInAction,
                 icon: const Icon(Icons.person_add_alt_1_rounded),
@@ -100,14 +101,24 @@ class _EventStatsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final token = ref.watch(detEventTokenProvider).value ?? '';
-    if (token.isEmpty) {
+    final session = ref.watch(detEventSessionProvider).value;
+    if (session == null || !session.hasStaffOrAdminAccess) {
+      return EventAccessGate(
+        session: session ?? const DetEventSessionState(),
+        customSubtitle: session?.isConfigured == true
+            ? null
+            : l10n.adminRoleRequiredStats,
+      );
+    }
+    if (!session.canViewAdminTabs) {
       return EmptyErrorState(
-        icon: Icons.vpn_key_outlined,
-        title: l10n.rosterNeedsAuthTitle,
-        subtitle: l10n.scopeLockedStats,
-        actionLabel: l10n.reconfigureScannerKey,
-        onAction: () => context.push('/setup?reconfigure=1'),
+        icon: Icons.lock_outline_rounded,
+        iconColor: AppTokens.amberWarning,
+        title: l10n.scopeLockedTitle,
+        subtitle: l10n.adminRoleRequiredStats,
+        actionLabel: l10n.recheckAccess,
+        onAction: () =>
+            ref.read(detEventSessionProvider.notifier).recheckAccess(),
       );
     }
 
@@ -120,7 +131,10 @@ class _EventStatsTab extends ConsumerWidget {
             icon: Icons.lock_outline_rounded,
             iconColor: AppTokens.amberWarning,
             title: l10n.scopeLockedTitle,
-            subtitle: l10n.scopeLockedStats,
+            subtitle: l10n.adminRoleRequiredStats,
+            actionLabel: l10n.recheckAccess,
+            onAction: () =>
+                ref.read(detEventSessionProvider.notifier).recheckAccess(),
           );
         }
         return EmptyErrorState(
@@ -172,14 +186,24 @@ class _AuditLogsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final token = ref.watch(detEventTokenProvider).value ?? '';
-    if (token.isEmpty) {
+    final session = ref.watch(detEventSessionProvider).value;
+    if (session == null || !session.hasStaffOrAdminAccess) {
+      return EventAccessGate(
+        session: session ?? const DetEventSessionState(),
+        customSubtitle: session?.isConfigured == true
+            ? null
+            : l10n.adminRoleRequiredAudit,
+      );
+    }
+    if (!session.canViewAdminTabs) {
       return EmptyErrorState(
-        icon: Icons.vpn_key_outlined,
-        title: l10n.rosterNeedsAuthTitle,
-        subtitle: l10n.scopeLockedAudit,
-        actionLabel: l10n.reconfigureScannerKey,
-        onAction: () => context.push('/setup?reconfigure=1'),
+        icon: Icons.lock_outline_rounded,
+        iconColor: AppTokens.amberWarning,
+        title: l10n.scopeLockedTitle,
+        subtitle: l10n.adminRoleRequiredAudit,
+        actionLabel: l10n.recheckAccess,
+        onAction: () =>
+            ref.read(detEventSessionProvider.notifier).recheckAccess(),
       );
     }
 
@@ -192,7 +216,10 @@ class _AuditLogsTab extends ConsumerWidget {
             icon: Icons.lock_outline_rounded,
             iconColor: AppTokens.amberWarning,
             title: l10n.scopeLockedTitle,
-            subtitle: l10n.scopeLockedAudit,
+            subtitle: l10n.adminRoleRequiredAudit,
+            actionLabel: l10n.recheckAccess,
+            onAction: () =>
+                ref.read(detEventSessionProvider.notifier).recheckAccess(),
           );
         }
         return EmptyErrorState(

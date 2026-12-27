@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/core_providers.dart';
@@ -14,6 +13,7 @@ import '../../../core/widgets/offline_banner.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../events/domain/models/event_models.dart';
+import '../../setup/presentation/event_access_gate.dart';
 import '../domain/models/registration_models.dart';
 import 'registration_detail_sheet.dart';
 import 'roster_controller.dart';
@@ -60,9 +60,9 @@ class _RosterTabState extends ConsumerState<RosterTab>
     if (resumed == _isResumed) return;
     _isResumed = resumed;
     if (resumed) {
-      final hasToken =
-          (ref.read(detEventTokenProvider).value ?? '').isNotEmpty;
-      if (hasToken) {
+      final hasAccess =
+          ref.read(detEventSessionProvider).value?.hasStaffOrAdminAccess ?? false;
+      if (hasAccess) {
         ref
             .read(rosterControllerProvider(widget.idOrSlug).notifier)
             .refresh(silent: true);
@@ -78,9 +78,9 @@ class _RosterTabState extends ConsumerState<RosterTab>
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       if (!_isResumed || !mounted) return;
-      final hasToken =
-          (ref.read(detEventTokenProvider).value ?? '').isNotEmpty;
-      if (!hasToken) return;
+      final hasAccess =
+          ref.read(detEventSessionProvider).value?.hasStaffOrAdminAccess ?? false;
+      if (!hasAccess) return;
       ref
           .read(rosterControllerProvider(widget.idOrSlug).notifier)
           .refresh(silent: true);
@@ -90,14 +90,10 @@ class _RosterTabState extends ConsumerState<RosterTab>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final token = ref.watch(detEventTokenProvider).value ?? '';
-    if (token.isEmpty) {
-      return EmptyErrorState(
-        icon: Icons.vpn_key_outlined,
-        title: l10n.rosterNeedsAuthTitle,
-        subtitle: l10n.rosterNeedsAuthSubtitle,
-        actionLabel: l10n.reconfigureScannerKey,
-        onAction: () => context.push('/setup?reconfigure=1'),
+    final session = ref.watch(detEventSessionProvider).value;
+    if (session == null || !session.hasStaffOrAdminAccess) {
+      return EventAccessGate(
+        session: session ?? const DetEventSessionState(),
       );
     }
 
@@ -115,10 +111,16 @@ class _RosterTabState extends ConsumerState<RosterTab>
               ? l10n.scopeLockedTitle
               : l10n.tabRoster,
           subtitle: message,
-          actionLabel: l10n.retry,
-          onAction: () => ref
-              .read(rosterControllerProvider(widget.idOrSlug).notifier)
-              .refresh(),
+          actionLabel: err is ForbiddenException ? l10n.recheckAccess : l10n.retry,
+          onAction: () {
+            if (err is ForbiddenException) {
+              ref.read(detEventSessionProvider.notifier).recheckAccess();
+            } else {
+              ref
+                  .read(rosterControllerProvider(widget.idOrSlug).notifier)
+                  .refresh();
+            }
+          },
         );
       },
       data: (rosterState) {

@@ -600,4 +600,163 @@ class AppLocalizationsMs extends AppLocalizations {
   @override
   String get accessibilitySummary =>
       'Menyokong saiz teks dinamik sistem, kontras tinggi WCAG AA, sasaran sentuhan 48dp, dan pengumuman TalkBack / VoiceOver.';
+
+  @override
+  String get authTabClerk => 'Log Masuk Clerk';
+
+  @override
+  String get authTabApiKey => 'Kunci API Meja';
+
+  @override
+  String get clerkSignInSubtitle =>
+      'Log masuk dengan e-mel staf atau admin anda menggunakan kod pengesahan sekali guna (tiada kata laluan diperlukan).';
+
+  @override
+  String get sendCode => 'Hantar Kod';
+
+  @override
+  String get resendCode => 'Hantar Semula Kod';
+
+  @override
+  String get otpCodeLabel => 'Kod Pengesahan';
+
+  @override
+  String get otpCodeHint => 'Kod 6 digit dihantar ke e-mel anda';
+
+  @override
+  String otpCodeSent(String email) {
+    return 'Kod pengesahan dihantar ke $email.';
+  }
+
+  @override
+  String get verifyAndSignIn => 'Sahkan & Log Masuk';
+
+  @override
+  String get changeEmail => 'Tukar e-mel';
+
+  @override
+  String get clerkKeyLabel => 'Kunci Awam Clerk (Publishable Key)';
+
+  @override
+  String get clerkTestKeyBadge => 'KUNCI UJIAN';
+
+  @override
+  String get clerkLiveKeyBadge => 'KUNCI PRODUKSI';
+
+  @override
+  String get clerkServerSettings => 'Pelayan & Kunci Clerk';
+
+  @override
+  String get roleRequiredTitle => 'Peranan Staf atau Admin Diperlukan';
+
+  @override
+  String roleRequiredSubtitle(String email, String role) {
+    return 'Log masuk sebagai $email (peranan: $role). Minta pentadbir ILCKL memberikan peranan staff atau admin dalam DET Event.';
+  }
+
+  @override
+  String get adminRoleRequiredStats =>
+      'Statistik acara memerlukan peranan admin dalam DET Event (atau kunci stats:read).';
+
+  @override
+  String get adminRoleRequiredAudit =>
+      'Log audit memerlukan peranan admin dalam DET Event (atau kunci audit:read).';
+
+  @override
+  String clerkConnectedLabel(String email, String role) {
+    return 'Clerk · $email ($role)';
+  }
+
+  @override
+  String get authNotConfiguredTitle => 'Log Masuk untuk Akses';
+
+  @override
+  String get authTabSupabase => 'Log Masuk ILCKL';
+
+  @override
+  String get supabaseSignInSubtitle =>
+      'Log masuk sekali dengan akaun ILCKL anda untuk membuka Acara dan Keahlian.';
+
+  @override
+  String get supabaseUuidLabel => 'UUID Pengguna Supabase';
+
+  @override
+  String get copyUuidHint =>
+      'Kongsi UUID ini dengan admin untuk memautkan peranan anda dalam DET Event → Admin Users.';
+
+  @override
+  String get recheckAccess => 'Semak Semula Akses';
+
+  @override
+  String get recheckCacheHint =>
+      'Perubahan peranan mengambil masa sehingga 60 saat untuk disegerakkan.';
+
+  @override
+  String get continueToMembers => 'Teruskan ke Keahlian Saya';
+
+  @override
+  String get emailUnconfirmedTitle => 'Pengesahan E-mel Diperlukan';
+
+  @override
+  String get emailUnconfirmedSubtitle =>
+      'Sahkan alamat e-mel anda dalam Supabase sebelum menggunakan alat daftar masuk DET Event. Anda masih boleh menggunakan tab Ahli.';
+
+  @override
+  String get verificationFailedTitle => 'Gagal Mengesahkan Akses Acara';
+
+  @override
+  String get switchSignInMethod => 'Tukar Kaedah Log Masuk';
+
+  @override
+  String supabaseConnectedLabel(String email, String role) {
+    return 'Supabase · $email ($role)';
+  }
+
+  @override
+  String get signOutIlcklNote =>
+      'Turut log keluar daripada DET Event jika log masuk Supabase aktif.';
+
+  @override
+  String get roleMember => 'ahli';
+
+  @override
+  String get roleParticipant => 'peserta';
+
+  @override
+  String get roleSourceSync => 'Disegerakkan dari ILCKL';
+
+  @override
+  String get roleSourceLocal => 'Gantian tempatan';
+
+  @override
+  String get roleSourceEnv => 'Admin env';
+
+  @override
+  String get myTicketsTitle => 'Tiket Acara Saya';
+
+  @override
+  String get viewMyTickets => 'Lihat Tiket Acara Saya';
+
+  @override
+  String get noTicketsTitle => 'Tiada tiket acara ditemui';
+
+  @override
+  String get noTicketsSubtitle =>
+      'Tiket yang didaftarkan bawah e-mel anda akan dipaparkan di sini bersama kod QR.';
+
+  @override
+  String get expandQr => 'Besarkan QR';
+
+  @override
+  String get ticketQrNote =>
+      'Tunjukkan kod QR atau kod manual ini di meja pendaftaran.';
+
+  @override
+  String get ticketCodeLabel => 'Kod Tiket';
+
+  @override
+  String get detEventAuthSection => 'Log Masuk DET Event';
+
+  @override
+  String get notSignedIn => 'Belum log masuk';
 }
