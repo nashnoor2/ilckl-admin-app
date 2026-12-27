@@ -50,48 +50,4 @@ class EventsRepository {
       throw apiErr;
     }
   }
-
-  Future<DetEvent> fetchEvent(String idOrSlug) async {
-    try {
-      final response = await dio.get<Map<String, dynamic>>('/events/$idOrSlug');
-      final raw = response.data?['data'];
-      if (raw is Map) {
-        return DetEvent.fromJson(Map<String, dynamic>.from(raw));
-      }
-      throw const ServerException('Unexpected event response format.');
-    } on DioException catch (e) {
-      throw ApiException.fromDioException(e);
-    }
-  }
-
-  Future<EventStats> fetchStats(String idOrSlug) async {
-    try {
-      final response = await dio.get<Map<String, dynamic>>('/events/$idOrSlug/stats');
-      return EventStats(raw: response.data ?? const {});
-    } on DioException catch (e) {
-      throw ApiException.fromDioException(e);
-    }
-  }
-
-  Future<List<AuditLogEntry>> fetchAuditLogs({String? eventId}) async {
-    try {
-      final response = await dio.get<Map<String, dynamic>>(
-        '/audit-logs',
-        queryParameters: {
-          if (eventId != null && eventId.isNotEmpty) 'event_id': eventId,
-          'per_page': 50,
-        },
-      );
-      final rawList = response.data?['data'];
-      if (rawList is List) {
-        return rawList
-            .whereType<Map>()
-            .map((e) => AuditLogEntry.fromJson(Map<String, dynamic>.from(e)))
-            .toList();
-      }
-      return const [];
-    } on DioException catch (e) {
-      throw ApiException.fromDioException(e);
-    }
-  }
 }

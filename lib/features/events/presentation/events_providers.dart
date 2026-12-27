@@ -47,17 +47,26 @@ class SelectedEventNotifier extends Notifier<DetEvent?> {
   void clear() => state = null;
 }
 
-final eventDetailProvider =
-    FutureProvider.family<DetEvent, String>((ref, idOrSlug) {
-  return ref.watch(eventsRepositoryProvider).fetchEvent(idOrSlug);
-});
-
-final eventStatsProvider =
-    FutureProvider.family<EventStats, String>((ref, idOrSlug) {
-  return ref.watch(eventsRepositoryProvider).fetchStats(idOrSlug);
-});
-
-final auditLogsProvider =
-    FutureProvider.family<List<AuditLogEntry>, String?>((ref, eventId) {
-  return ref.watch(eventsRepositoryProvider).fetchAuditLogs(eventId: eventId);
-});
+/// Resolves the shared active event used by both Scanner and Check-Ins:
+/// selected event -> persisted lastEventId -> active Event Day -> first event.
+DetEvent? resolveActiveEvent(
+  List<DetEvent> events, {
+  required DetEvent? selected,
+  required String? lastEventId,
+}) {
+  if (events.isEmpty) return null;
+  if (selected != null) {
+    for (final e in events) {
+      if (e.id == selected.id || e.routeKey == selected.routeKey) return e;
+    }
+  }
+  if (lastEventId != null && lastEventId.isNotEmpty) {
+    for (final e in events) {
+      if (e.routeKey == lastEventId || e.id == lastEventId) return e;
+    }
+  }
+  for (final e in events) {
+    if (e.isEventDay) return e;
+  }
+  return events.first;
+}

@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilckl_admin_app/core/network/dio_clients.dart';
 import 'package:ilckl_admin_app/core/storage/json_cache_store.dart';
 import 'package:ilckl_admin_app/features/roster/data/roster_repository.dart';
-import 'package:ilckl_admin_app/features/roster/domain/models/registration_models.dart';
 import 'package:ilckl_admin_app/features/setup/domain/event_auth_provider.dart';
 
 import '../../helpers/fake_http_adapter.dart';
@@ -15,7 +14,7 @@ void main() {
   late JsonCacheStore cacheStore;
 
   setUp(() async {
-    tempDir = await Directory.systemTemp.createTemp('ilckl_roster_test_');
+    tempDir = await Directory.systemTemp.createTemp('ilckl_check_ins_test_');
     cacheStore = JsonCacheStore(baseDirectoryProvider: () async => tempDir);
   });
 
@@ -25,13 +24,17 @@ void main() {
     }
   });
 
-  test('caches default roster online and serves local search offline', () async {
+  test('requests status=checked_in, caches online, and filters offline',
+      () async {
     var online = true;
+    String? requestedStatus;
+
     final dio = createDetEventDio(
       baseUrl: 'https://events.ilckl.org.my/api/v1',
       authModeProvider: () async => EventAuthMode.supabaseJwt,
       tokenProvider: (_) async => 'supa-jwt',
       httpClientAdapter: FakeHttpClientAdapter((options) async {
+        requestedStatus = options.queryParameters['status']?.toString();
         if (!online) {
           throw DioException(
             requestOptions: options,
@@ -43,11 +46,8 @@ void main() {
             {'id': 'g1', 'name': 'VIP'},
           ],
           'summary': {
-            'total': 2,
-            'checked_in': 1,
-            'pending': 1,
-            'pre_reg': 2,
-            'walk_in': 0,
+            'total': 3,
+            'checked_in': 2,
           },
           'meta': {'page': 1, 'per_page': 50, 'total': 2, 'last_page': 1},
           'data': [
@@ -62,6 +62,15 @@ void main() {
             },
             {
               'id': '2',
+              'ticket_code': 'PAR-CCC444',
+              'full_name': 'Siti Aminah',
+              'status': 'checked_in',
+              'source': 'walk_in',
+              'group_id': null,
+              'checked_in_at': '2026-12-28T01:05:00Z',
+            },
+            {
+              'id': '3',
               'ticket_code': 'PAR-BBB333',
               'full_name': 'Mei Ling Tan',
               'status': 'registered',
@@ -75,20 +84,28 @@ void main() {
 
     final repo = RosterRepository(dio: dio, cacheStore: cacheStore);
 
-    // Online fetch populates cache
-    final first = await repo.fetchRoster(idOrSlug: 'ev-1');
+    final first = await repo.fetchCheckedIn(idOrSlug: 'ev-1');
+    expect(requestedStatus, 'checked_in');
     expect(first.isFromCache, isFalse);
-    expect(first.data.length, 2);
+    expect(first.summary.total, 3);
+    expect(first.summary.checkedIn, 2);
+    expect(first.data.map((r) => r.id), ['1', '2']);
 
-    // Offline fetch falls back with local search
     online = false;
-    final offline = await repo.fetchRoster(
+    final offlineSearch = await repo.fetchCheckedIn(
       idOrSlug: 'ev-1',
-      search: 'mei',
-      status: RosterStatusFilter.registered,
+      search: 'siti',
     );
-    expect(offline.isFromCache, isTrue);
-    expect(offline.data.length, 1);
-    expect(offline.data.first.fullName, 'Mei Ling Tan');
+    expect(offlineSearch.isFromCache, isTrue);
+    expect(offlineSearch.data.length, 1);
+    expect(offlineSearch.data.first.fullName, 'Siti Aminah');
+
+    final offlineGroup = await repo.fetchCheckedIn(
+      idOrSlug: 'ev-1',
+      groupId: 'g1',
+    );
+    expect(offlineGroup.isFromCache, isTrue);
+    expect(offlineGroup.data.length, 1);
+    expect(offlineGroup.data.first.fullName, 'Ahmad bin Ali');
   });
 }

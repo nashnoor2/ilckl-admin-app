@@ -7,16 +7,16 @@ import '../../../core/config/app_env.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/status_badge.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../members/presentation/members_providers.dart';
 import '../data/clerk_event_auth_service.dart' show formatClerkError;
 import 'event_access_gate.dart';
 
+/// Production dual-login screen: ILCKL (Supabase) email/password and Clerk Email OTP.
+/// Contains zero server URL, API key, or local environment editors.
 class SetupScreen extends ConsumerStatefulWidget {
-  const SetupScreen({super.key, this.isReconfiguring = false});
+  const SetupScreen({super.key, this.isSwitching = false});
 
-  final bool isReconfiguring;
+  final bool isSwitching;
 
   @override
   ConsumerState<SetupScreen> createState() => _SetupScreenState();
@@ -26,20 +26,12 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   final _supaFormKey = GlobalKey<FormState>();
   final _clerkEmailFormKey = GlobalKey<FormState>();
 
-  late EnvironmentPreset _detPreset;
-  late EnvironmentPreset _ilcklPreset;
-  late TextEditingController _detUrlController;
-  late TextEditingController _ilcklUrlController;
-  late TextEditingController _clerkKeyController;
-
-  // Tab 1: ILCKL / Supabase Unified Login
   final _supaEmailController = TextEditingController();
   final _supaPasswordController = TextEditingController();
   bool _obscureSupaPassword = true;
   bool _supaLoading = false;
   String? _supaError;
 
-  // Tab 2: Clerk Email OTP
   final _clerkEmailController = TextEditingController();
   final _otpController = TextEditingController();
   bool _otpSent = false;
@@ -50,23 +42,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   DetEventSessionState? _blockedSession;
 
   @override
-  void initState() {
-    super.initState();
-    final settings = ref.read(appSettingsProvider);
-    _detPreset = settings.detEventPreset;
-    _ilcklPreset = settings.ilcklPreset;
-    _detUrlController = TextEditingController(text: settings.detEventBaseUrl);
-    _ilcklUrlController =
-        TextEditingController(text: settings.ilcklAdminBaseUrl);
-    _clerkKeyController =
-        TextEditingController(text: settings.clerkPublishableKey);
-  }
-
-  @override
   void dispose() {
-    _detUrlController.dispose();
-    _ilcklUrlController.dispose();
-    _clerkKeyController.dispose();
     _supaEmailController.dispose();
     _supaPasswordController.dispose();
     _clerkEmailController.dispose();
@@ -74,59 +50,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     super.dispose();
   }
 
-  void _selectDetPreset(EnvironmentPreset preset) {
-    setState(() {
-      _detPreset = preset;
-      if (preset != EnvironmentPreset.custom) {
-        _detUrlController.text = AppEnv.detEventUrlForPreset(preset);
-      }
-    });
-  }
-
-  void _selectIlcklPreset(EnvironmentPreset preset) {
-    setState(() {
-      _ilcklPreset = preset;
-      if (preset != EnvironmentPreset.custom) {
-        _ilcklUrlController.text = AppEnv.ilcklAdminUrlForPreset(preset);
-      }
-    });
-  }
-
-  Future<bool> _persistServerConfig() async {
-    final l10n = AppLocalizations.of(context);
-    final rawDet = _detUrlController.text.trim();
-    final rawIlckl = _ilcklUrlController.text.trim();
-
-    if (!AppEnv.isAllowedUrl(rawDet) || !AppEnv.isAllowedUrl(rawIlckl)) {
-      setState(() {
-        _supaError = l10n.httpsRequiredError;
-        _clerkStatusIsError = true;
-        _clerkStatusMessage = l10n.httpsRequiredError;
-      });
-      return false;
-    }
-
-    final notifier = ref.read(appSettingsProvider.notifier);
-    await notifier.setDetEventEndpoint(
-      preset: _detPreset,
-      customUrl: AppEnv.normalizeApiBaseUrl(rawDet),
-    );
-    await notifier.setIlcklEndpoint(
-      preset: _ilcklPreset,
-      customUrl: AppEnv.normalizeApiBaseUrl(rawIlckl),
-    );
-    final clerkKey = _clerkKeyController.text.trim();
-    if (AppEnv.isValidClerkPublishableKey(clerkKey)) {
-      await notifier.setClerkPublishableKey(clerkKey);
-    }
-    return true;
-  }
-
   Future<void> _signInSupabase() async {
     if (!(_supaFormKey.currentState?.validate() ?? false)) return;
-    if (!await _persistServerConfig()) return;
-    if (!mounted) return;
-
     setState(() {
       _supaLoading = true;
       _supaError = null;
@@ -134,23 +59,23 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     });
 
     try {
-      await ref.read(ilcklAuthControllerProvider.notifier).login(
-            _supaEmailController.text.trim(),
-            _supaPasswordController.text,
+      await ref.read(supabaseAuthServiceProvider).login(
+            email: _supaEmailController.text.trim(),
+            password: _supaPasswordController.text,
           );
       final session =
-          await ref.read(detEventSessionProvider.notifier).recheckAccess();
+          await ref.read(detEventSessionProvider.notifier).activateSupabaseSession();
       if (!mounted) return;
 
-      if (!session.hasStaffOrAdminAccess) {
+      if (!session.hasAccess) {
         setState(() => _blockedSession = session);
         return;
       }
 
-      if (widget.isReconfiguring && context.canPop()) {
-        context.pop(true);
+      if (widget.isSwitching && context.canPop()) {
+        context.pop();
       } else {
-        context.go('/events');
+        context.go('/scan');
       }
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -165,20 +90,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
 
   Future<void> _sendClerkOtp({bool resend = false}) async {
     if (!(_clerkEmailFormKey.currentState?.validate() ?? false)) return;
-    if (!await _persistServerConfig()) return;
-    if (!mounted) return;
-
     final l10n = AppLocalizations.of(context);
-    final clerkKey = _clerkKeyController.text.trim();
-    if (!AppEnv.isValidClerkPublishableKey(clerkKey)) {
-      setState(() {
-        _clerkStatusIsError = true;
-        _clerkStatusMessage =
-            'Invalid Clerk publishable key (expected pk_test_ or pk_live_).';
-      });
-      return;
-    }
-
     setState(() {
       _clerkLoading = true;
       _clerkStatusMessage = null;
@@ -188,7 +100,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     try {
       final email = _clerkEmailController.text.trim();
       await ref.read(clerkEventAuthServiceProvider).sendEmailCode(
-            publishableKey: clerkKey,
+            publishableKey: AppEnv.clerkPublishableKey,
             email: email,
             resetExisting: resend,
           );
@@ -233,26 +145,24 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     });
 
     try {
-      final clerkKey = _clerkKeyController.text.trim();
       await ref.read(clerkEventAuthServiceProvider).verifyEmailCode(
-            publishableKey: clerkKey,
+            publishableKey: AppEnv.clerkPublishableKey,
             email: _clerkEmailController.text.trim(),
             code: code,
           );
-
       final session =
           await ref.read(detEventSessionProvider.notifier).activateClerkSession();
       if (!mounted) return;
 
-      if (!session.hasStaffOrAdminAccess) {
+      if (!session.hasAccess) {
         setState(() => _blockedSession = session);
         return;
       }
 
-      if (widget.isReconfiguring && context.canPop()) {
-        context.pop(true);
+      if (widget.isSwitching && context.canPop()) {
+        context.pop();
       } else {
-        context.go('/events');
+        context.go('/scan');
       }
     } on ClerkError catch (e) {
       if (!mounted) return;
@@ -277,82 +187,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     }
   }
 
-  Widget _buildServerSettings(AppLocalizations l10n) {
-    final isTestKey = AppEnv.isClerkTestKey(_clerkKeyController.text);
-    return Card(
-      child: ExpansionTile(
-        leading: const Icon(Icons.tune_rounded),
-        title: Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.clerkServerSettings,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-            StatusBadge(
-              label: isTestKey ? l10n.clerkTestKeyBadge : l10n.clerkLiveKeyBadge,
-              tone: isTestKey ? BadgeTone.warning : BadgeTone.success,
-              compact: true,
-            ),
-          ],
-        ),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              l10n.baseUrlLabel,
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-          ),
-          const SizedBox(height: 6),
-          _PresetChips(selected: _detPreset, onSelect: _selectDetPreset),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _detUrlController,
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            decoration: InputDecoration(
-              labelText: l10n.baseUrlLabel,
-              hintText: l10n.baseUrlHint,
-            ),
-          ),
-          const Divider(height: 24),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              l10n.settingsIlcklSection,
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-          ),
-          const SizedBox(height: 6),
-          _PresetChips(selected: _ilcklPreset, onSelect: _selectIlcklPreset),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _ilcklUrlController,
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            decoration: const InputDecoration(
-              labelText: 'ILCKL Admin Base URL',
-              hintText: 'https://admin.ilckl.org.my',
-            ),
-          ),
-          const Divider(height: 24),
-          TextField(
-            controller: _clerkKeyController,
-            autocorrect: false,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              labelText: l10n.clerkKeyLabel,
-              hintText: 'pk_live_... / pk_test_...',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -360,7 +194,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
 
     if (_blockedSession != null) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.setupTitle)),
+        appBar: AppBar(title: Text(l10n.signInTitle)),
         body: SafeArea(
           child: EventAccessGate(session: _blockedSession!),
         ),
@@ -371,7 +205,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(l10n.setupTitle),
+          title: Text(l10n.signInTitle),
           bottom: TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,
@@ -386,10 +220,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 540),
+              constraints: const BoxConstraints(maxWidth: 500),
               child: TabBarView(
                 children: [
-                  // Tab 1 (Default): Unified ILCKL / Supabase Login
                   SingleChildScrollView(
                     padding: const EdgeInsets.all(AppTokens.spaceXl),
                     child: Form(
@@ -425,7 +258,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                             onFieldSubmitted: (_) => _signInSupabase(),
                             decoration: InputDecoration(
                               labelText: l10n.passwordLabel,
-                              prefixIcon: const Icon(Icons.lock_outline_rounded),
+                              prefixIcon:
+                                  const Icon(Icons.lock_outline_rounded),
                               suffixIcon: IconButton(
                                 tooltip: _obscureSupaPassword ? 'Show' : 'Hide',
                                 icon: Icon(
@@ -469,25 +303,10 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                                 : const Icon(Icons.login_rounded),
                             label: Text(l10n.signIn),
                           ),
-                          const SizedBox(height: AppTokens.spaceLg),
-                          _buildServerSettings(l10n),
-                          if (!widget.isReconfiguring) ...[
-                            const SizedBox(height: AppTokens.spaceMd),
-                            TextButton(
-                              onPressed: () => context.go('/events'),
-                              child: Text(l10n.skipToPublicEvents),
-                            ),
-                            TextButton(
-                              onPressed: () => context.go('/members'),
-                              child: Text(l10n.continueToMembers),
-                            ),
-                          ],
                         ],
                       ),
                     ),
                   ),
-
-                  // Tab 2: Clerk Email OTP Sign-In
                   SingleChildScrollView(
                     padding: const EdgeInsets.all(AppTokens.spaceXl),
                     child: Column(
@@ -587,8 +406,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                             _otpSent ? l10n.verifyAndSignIn : l10n.sendCode,
                           ),
                         ),
-                        const SizedBox(height: AppTokens.spaceLg),
-                        _buildServerSettings(l10n),
                       ],
                     ),
                   ),
@@ -677,39 +494,6 @@ class _BrandBanner extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _PresetChips extends StatelessWidget {
-  const _PresetChips({required this.selected, required this.onSelect});
-
-  final EnvironmentPreset selected;
-  final ValueChanged<EnvironmentPreset> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        ChoiceChip(
-          label: Text(l10n.presetProduction),
-          selected: selected == EnvironmentPreset.production,
-          onSelected: (_) => onSelect(EnvironmentPreset.production),
-        ),
-        ChoiceChip(
-          label: Text(l10n.presetLocalIos),
-          selected: selected == EnvironmentPreset.localIos,
-          onSelected: (_) => onSelect(EnvironmentPreset.localIos),
-        ),
-        ChoiceChip(
-          label: Text(l10n.presetLocalAndroid),
-          selected: selected == EnvironmentPreset.localAndroid,
-          onSelected: (_) => onSelect(EnvironmentPreset.localAndroid),
-        ),
-      ],
     );
   }
 }

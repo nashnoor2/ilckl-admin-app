@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/providers/core_providers.dart';
@@ -9,16 +8,13 @@ import '../../../core/widgets/empty_error_state.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../events/domain/models/event_models.dart';
 import '../../events/presentation/events_providers.dart';
-import '../../roster/presentation/walk_in_sheet.dart';
 import '../../setup/presentation/event_access_gate.dart';
 import '../domain/models/scan_models.dart';
 import 'scan_result_sheet.dart';
 import 'scanner_controller.dart';
 
 class ScannerScreen extends ConsumerStatefulWidget {
-  const ScannerScreen({super.key, this.initialEventKey});
-
-  final String? initialEventKey;
+  const ScannerScreen({super.key});
 
   @override
   ConsumerState<ScannerScreen> createState() => _ScannerScreenState();
@@ -38,23 +34,6 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     _manualCtrl.dispose();
     _manualFocus.dispose();
     super.dispose();
-  }
-
-  DetEvent? _resolveActiveEvent(List<DetEvent> events) {
-    final selected = ref.watch(selectedEventProvider);
-    if (widget.initialEventKey != null && widget.initialEventKey!.isNotEmpty) {
-      for (final e in events) {
-        if (e.routeKey == widget.initialEventKey ||
-            e.id == widget.initialEventKey) {
-          return e;
-        }
-      }
-    }
-    if (selected != null) return selected;
-    for (final e in events) {
-      if (e.isEventDay) return e;
-    }
-    return events.isNotEmpty ? events.first : null;
   }
 
   Future<void> _handleCode(
@@ -115,10 +94,6 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
             Navigator.of(sheetCtx).pop();
             _handleCode(token, event: event, bypassDebounce: true);
           },
-          onOpenSetup: () {
-            Navigator.of(sheetCtx).pop();
-            context.push('/setup?reconfigure=1');
-          },
         ),
       ),
     );
@@ -129,7 +104,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final session = ref.watch(detEventSessionProvider).value;
-    if (session == null || !session.hasStaffOrAdminAccess) {
+    if (session == null || !session.hasAccess) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.scannerTitle)),
         body: EventAccessGate(
@@ -139,6 +114,9 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     }
 
     final eventsAsync = ref.watch(eventsControllerProvider);
+    final selected = ref.watch(selectedEventProvider);
+    final lastEventId =
+        ref.watch(appSettingsProvider.select((s) => s.lastEventId));
     final scanState = ref.watch(scannerControllerProvider);
     final isWideTablet =
         MediaQuery.sizeOf(context).width >= AppTokens.wideTabletBreakpoint;
@@ -159,13 +137,17 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
         ),
       ),
       data: (result) {
-        final activeEvent = _resolveActiveEvent(result.events);
+        final activeEvent = resolveActiveEvent(
+          result.events,
+          selected: selected,
+          lastEventId: lastEventId,
+        );
         if (activeEvent == null) {
           return Scaffold(
             appBar: AppBar(title: Text(l10n.scannerTitle)),
             body: EmptyErrorState(
               icon: Icons.event_busy_rounded,
-              title: l10n.noEventSelected,
+              title: l10n.noEventsTitle,
               actionLabel: l10n.retry,
               onAction: () =>
                   ref.read(eventsControllerProvider.notifier).refresh(),
@@ -219,7 +201,6 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                 ),
               ),
             ),
-            // High-contrast framing reticle
             IgnorePointer(
               child: Center(
                 child: Container(
@@ -325,15 +306,6 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                 icon: const Icon(Icons.cameraswitch_rounded),
                 onPressed: _cameraController.switchCamera,
               ),
-              IconButton(
-                tooltip: l10n.walkInAction,
-                icon: const Icon(Icons.person_add_alt_1_rounded),
-                onPressed: () => WalkInSheet.show(
-                  context,
-                  idOrSlug: activeEvent.routeKey,
-                  groups: activeEvent.groups,
-                ),
-              ),
             ],
           ),
           body: isWideTablet
@@ -369,8 +341,6 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                                 event: activeEvent,
                                 bypassDebounce: true,
                               ),
-                              onOpenSetup: () =>
-                                  context.push('/setup?reconfigure=1'),
                             ),
                     ),
                   ],

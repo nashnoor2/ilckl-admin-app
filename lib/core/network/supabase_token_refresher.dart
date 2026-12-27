@@ -5,21 +5,19 @@ import 'package:flutter/foundation.dart';
 
 import '../storage/secure_token_store.dart';
 
-/// Shared single-flight Supabase token refresher used by both `ilcklAdminDio`
-/// (`admin.ilckl.org.my`) and `detEventDio` (`events.ilckl.org.my`) when the
-/// active DET Event auth mode is `supabaseJwt`.
+/// Single-flight Supabase token refresher calling
+/// `POST https://admin.ilckl.org.my/api/v1/auth/refresh`.
 ///
-/// Ensures concurrent `401` responses across either backend trigger only ONE
-/// `POST /api/v1/auth/refresh` request to `ilckl-admin`.
+/// Ensures concurrent `401` responses from `det-event` issue only ONE refresh.
 class SupabaseTokenRefresher {
   SupabaseTokenRefresher({
-    required String ilcklAdminBaseUrl,
+    required String authBaseUrl,
     required this.tokenStore,
     required this.onSessionExpired,
     HttpClientAdapter? httpClientAdapter,
   }) : _refreshDio = Dio(
           BaseOptions(
-            baseUrl: ilcklAdminBaseUrl,
+            baseUrl: authBaseUrl,
             connectTimeout: const Duration(seconds: 12),
             receiveTimeout: const Duration(seconds: 12),
             sendTimeout: const Duration(seconds: 12),
@@ -50,10 +48,10 @@ class SupabaseTokenRefresher {
     _inFlight = completer;
 
     try {
-      final current = await tokenStore.readIlcklTokens();
+      final current = await tokenStore.readSupabaseTokens();
       final refreshToken = current.refreshToken;
       if (refreshToken == null || refreshToken.isEmpty) {
-        await tokenStore.clearIlcklTokens();
+        await tokenStore.clearSupabaseTokens();
         onSessionExpired();
         completer.complete(null);
         return null;
@@ -73,23 +71,22 @@ class SupabaseTokenRefresher {
           access.isEmpty ||
           nextRefresh == null ||
           nextRefresh.isEmpty) {
-        await tokenStore.clearIlcklTokens();
+        await tokenStore.clearSupabaseTokens();
         onSessionExpired();
         completer.complete(null);
         return null;
       }
 
-      await tokenStore.writeIlcklTokens(
+      await tokenStore.writeSupabaseTokens(
         accessToken: access,
         refreshToken: nextRefresh,
         expiresInSeconds: expiresIn,
-        userId: current.userId,
         email: current.email,
       );
       completer.complete(access);
       return access;
     } catch (_) {
-      await tokenStore.clearIlcklTokens();
+      await tokenStore.clearSupabaseTokens();
       onSessionExpired();
       completer.complete(null);
       return null;

@@ -1,5 +1,5 @@
 name: ilckl_admin_app
-description: "A new Flutter project."
+description: "Production QR check-in scanner app for ILCKL DET Events."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.2.2+5
+version: 1.2.3+6
 
 environment:
   sdk: ^3.12.0
@@ -45,7 +45,6 @@ dependencies:
   shared_preferences: ^2.5.6
   path_provider: ^2.1.6
   audioplayers: ^6.8.1
-  qr_flutter: ^4.1.0
   clerk_auth: ^0.0.18-beta
 
 dev_dependencies:

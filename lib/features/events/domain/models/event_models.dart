@@ -38,8 +38,6 @@ class DetEvent {
     this.endTime,
     this.venue,
     required this.phase,
-    required this.preRegOpen,
-    required this.walkInOpen,
     this.groups = const [],
   });
 
@@ -51,8 +49,6 @@ class DetEvent {
   final String? endTime;
   final String? venue;
   final String phase; // 'before' | 'during' | 'after'
-  final bool preRegOpen;
-  final bool walkInOpen;
   final List<EventGroup> groups;
 
   bool get isEventDay => phase.toLowerCase() == 'during';
@@ -76,8 +72,6 @@ class DetEvent {
       endTime: json['end_time']?.toString(),
       venue: json['venue']?.toString(),
       phase: (json['phase'] ?? 'before').toString(),
-      preRegOpen: json['pre_reg_open'] == true,
-      walkInOpen: json['walk_in_open'] == true,
       groups: groups,
     );
   }
@@ -91,8 +85,6 @@ class DetEvent {
         'end_time': endTime,
         'venue': venue,
         'phase': phase,
-        'pre_reg_open': preRegOpen,
-        'walk_in_open': walkInOpen,
         'groups': groups.map((g) => g.toJson()).toList(),
       };
 }
@@ -107,72 +99,4 @@ class EventsListResult {
   final List<DetEvent> events;
   final bool isFromCache;
   final DateTime? cachedAt;
-}
-
-class EventStats {
-  const EventStats({required this.raw});
-
-  final Map<String, dynamic> raw;
-
-  Map<String, dynamic> get metrics {
-    final inner = raw['data'];
-    if (inner is Map<String, dynamic>) return inner;
-    if (inner is Map) return Map<String, dynamic>.from(inner);
-    return raw;
-  }
-
-  List<MapEntry<String, String>> get scalarEntries {
-    final entries = <MapEntry<String, String>>[];
-    void walk(Map<String, dynamic> map, {String prefix = ''}) {
-      for (final entry in map.entries) {
-        final key = prefix.isEmpty ? entry.key : '$prefix.${entry.key}';
-        final val = entry.value;
-        if (val is num || val is String || val is bool) {
-          entries.add(MapEntry(key, val.toString()));
-        } else if (val is Map) {
-          walk(Map<String, dynamic>.from(val), prefix: key);
-        }
-      }
-    }
-
-    walk(metrics);
-    return entries;
-  }
-}
-
-class AuditLogEntry {
-  const AuditLogEntry({
-    required this.id,
-    required this.action,
-    this.actor,
-    this.target,
-    this.summary,
-    this.createdAt,
-  });
-
-  final String id;
-  final String action;
-  final String? actor;
-  final String? target;
-  final String? summary;
-  final DateTime? createdAt;
-
-  factory AuditLogEntry.fromJson(Map<String, dynamic> json) {
-    final actorRaw = json['actor'] ?? json['user_email'] ?? json['actor_name'];
-    final actor = actorRaw is Map
-        ? (actorRaw['email'] ?? actorRaw['name'] ?? actorRaw['id'])?.toString()
-        : actorRaw?.toString();
-    final targetRaw = json['entity_id'] ?? json['target'] ?? json['resource_id'];
-    final meta = json['details'] ?? json['metadata'] ?? json['message'];
-    final createdRaw = json['created_at'] ?? json['timestamp'];
-
-    return AuditLogEntry(
-      id: (json['id'] ?? '').toString(),
-      action: (json['action'] ?? json['event'] ?? 'event').toString(),
-      actor: actor,
-      target: targetRaw?.toString(),
-      summary: meta?.toString(),
-      createdAt: createdRaw == null ? null : DateTime.tryParse(createdRaw.toString()),
-    );
-  }
 }

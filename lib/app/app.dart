@@ -6,8 +6,8 @@ import '../core/theme/app_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'app_router.dart';
 
-class IlcklAdminApp extends ConsumerWidget {
-  const IlcklAdminApp({super.key});
+class IlcklScannerApp extends ConsumerWidget {
+  const IlcklScannerApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -15,7 +15,7 @@ class IlcklAdminApp extends ConsumerWidget {
     final router = ref.watch(appRouterProvider);
 
     return MaterialApp.router(
-      title: 'ILCKL Admin',
+      title: 'ILCKL Scanner',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

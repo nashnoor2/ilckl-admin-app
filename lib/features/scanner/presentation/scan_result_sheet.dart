@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -19,7 +20,6 @@ class ScanResultPanel extends ConsumerStatefulWidget {
     required this.groups,
     required this.onScanNext,
     this.onRetryToken,
-    this.onOpenSetup,
   });
 
   final String idOrSlug;
@@ -27,7 +27,6 @@ class ScanResultPanel extends ConsumerStatefulWidget {
   final List<EventGroup> groups;
   final VoidCallback onScanNext;
   final ValueChanged<String>? onRetryToken;
-  final VoidCallback? onOpenSetup;
 
   @override
   ConsumerState<ScanResultPanel> createState() => _ScanResultPanelState();
@@ -138,7 +137,8 @@ class _ScanResultPanelState extends ConsumerState<ScanResultPanel> {
                       outcome.kind == ScanFailureKind.network
                           ? Icons.cloud_off_rounded
                           : Icons.error_outline_rounded,
-                      color: isDark ? const Color(0xFFFDA4AF) : AppTokens.roseError,
+                      color:
+                          isDark ? const Color(0xFFFDA4AF) : AppTokens.roseError,
                       size: 32,
                     ),
                     const SizedBox(width: 12),
@@ -171,19 +171,18 @@ class _ScanResultPanelState extends ConsumerState<ScanResultPanel> {
                 ),
                 const SizedBox(height: 10),
               ],
-              if (outcome.kind == ScanFailureKind.unauthorized &&
-                  widget.onOpenSetup != null) ...[
+              if (outcome.kind == ScanFailureKind.unauthorized) ...[
                 FilledButton.icon(
-                  onPressed: widget.onOpenSetup,
-                  icon: const Icon(Icons.vpn_key_rounded),
-                  label: Text(l10n.reconfigureScannerKey),
+                  onPressed: () => context.go('/login'),
+                  icon: const Icon(Icons.login_rounded),
+                  label: Text(l10n.signIn),
                 ),
                 const SizedBox(height: 10),
               ],
               OutlinedButton.icon(
                 onPressed: widget.onScanNext,
                 icon: const Icon(Icons.qr_code_scanner_rounded),
-                label: Text(l10n.scanNext),
+                label: Text(l10n.close),
               ),
             ],
           ),
@@ -214,7 +213,6 @@ class _ScanResultPanelState extends ConsumerState<ScanResultPanel> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Success / Duplicate Banner
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -227,7 +225,9 @@ class _ScanResultPanelState extends ConsumerState<ScanResultPanel> {
                   Icon(
                     isDuplicate
                         ? Icons.warning_amber_rounded
-                        : Icons.check_circle_rounded,
+                        : (reg.isCheckedIn
+                            ? Icons.check_circle_rounded
+                            : Icons.undo_rounded),
                     color: bannerFg,
                     size: 32,
                   ),
@@ -239,7 +239,9 @@ class _ScanResultPanelState extends ConsumerState<ScanResultPanel> {
                         Text(
                           isDuplicate
                               ? l10n.scanDuplicateTitle
-                              : l10n.scanSuccessTitle,
+                              : (reg.isCheckedIn
+                                  ? l10n.scanSuccessTitle
+                                  : l10n.undoCheckIn),
                           style: TextStyle(
                             color: bannerFg,
                             fontWeight: FontWeight.w800,
@@ -284,14 +286,6 @@ class _ScanResultPanelState extends ConsumerState<ScanResultPanel> {
                   tone: BadgeTone.info,
                   compact: true,
                 ),
-                if ((reg.source ?? '').isNotEmpty)
-                  StatusBadge(
-                    label: reg.source == 'walk_in'
-                        ? l10n.filterWalkIn
-                        : l10n.filterPreReg,
-                    tone: BadgeTone.neutral,
-                    compact: true,
-                  ),
               ],
             ),
             if ((reg.organization ?? '').isNotEmpty) ...[
@@ -304,7 +298,6 @@ class _ScanResultPanelState extends ConsumerState<ScanResultPanel> {
                 ),
               ),
             ],
-            // Prominent Rose Accommodation / Dietary Alerts
             if (reg.hasAnyAlert) ...[
               const SizedBox(height: 14),
               Container(
@@ -331,7 +324,8 @@ class _ScanResultPanelState extends ConsumerState<ScanResultPanel> {
                           Expanded(
                             child: Text(
                               '${l10n.accommodationAlert}: ${reg.accessibilityNeeds}',
-                              style: const TextStyle(fontWeight: FontWeight.w700),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),
                         ],
@@ -351,7 +345,8 @@ class _ScanResultPanelState extends ConsumerState<ScanResultPanel> {
                           Expanded(
                             child: Text(
                               '${l10n.dietaryAlert}: ${reg.dietaryRequirements}',
-                              style: const TextStyle(fontWeight: FontWeight.w700),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),
                         ],

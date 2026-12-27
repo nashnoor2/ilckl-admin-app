@@ -5,6 +5,7 @@ import '../../../core/storage/json_cache_store.dart';
 import '../../events/domain/models/event_models.dart';
 import '../domain/models/registration_models.dart';
 
+/// Scanned check-ins repository (`status=checked_in` only).
 class RosterRepository {
   RosterRepository({
     required this.dio,
@@ -14,11 +15,10 @@ class RosterRepository {
   final Dio dio;
   final JsonCacheStore cacheStore;
 
-  static String cacheKeyFor(String idOrSlug) => 'roster_$idOrSlug';
+  static String cacheKeyFor(String idOrSlug) => 'checked_in_$idOrSlug';
 
-  Future<RosterPage> fetchRoster({
+  Future<RosterPage> fetchCheckedIn({
     required String idOrSlug,
-    RosterStatusFilter status = RosterStatusFilter.all,
     String? groupId,
     String? search,
     int page = 1,
@@ -26,7 +26,6 @@ class RosterRepository {
   }) async {
     final trimmedSearch = search?.trim() ?? '';
     final isDefaultSnapshot = page == 1 &&
-        status == RosterStatusFilter.all &&
         (groupId == null || groupId.isEmpty) &&
         trimmedSearch.isEmpty;
 
@@ -34,7 +33,7 @@ class RosterRepository {
       final response = await dio.get<Map<String, dynamic>>(
         '/events/$idOrSlug/registrations',
         queryParameters: {
-          'status': status.apiValue,
+          'status': 'checked_in',
           if (groupId != null && groupId.isNotEmpty) 'group_id': groupId,
           if (trimmedSearch.isNotEmpty) 'search': trimmedSearch,
           'page': page,
@@ -43,7 +42,11 @@ class RosterRepository {
       );
 
       final body = response.data ?? const <String, dynamic>{};
-      final rosterPage = _parseRosterResponse(body, fallbackPage: page, fallbackPerPage: perPage);
+      final rosterPage = _parseResponse(
+        body,
+        fallbackPage: page,
+        fallbackPerPage: perPage,
+      );
 
       if (isDefaultSnapshot) {
         await cacheStore.write(cacheKeyFor(idOrSlug), body);
@@ -55,14 +58,13 @@ class RosterRepository {
       if (apiErr is NetworkException) {
         final cached = await cacheStore.read(cacheKeyFor(idOrSlug));
         if (cached != null && cached.data is Map) {
-          final base = _parseRosterResponse(
+          final base = _parseResponse(
             Map<String, dynamic>.from(cached.data as Map),
             fallbackPage: 1,
             fallbackPerPage: perPage,
           );
           final filtered = _filterLocally(
             base.data,
-            status: status,
             groupId: groupId,
             search: trimmedSearch,
           );
@@ -116,26 +118,7 @@ class RosterRepository {
     }
   }
 
-  Future<Registration> createWalkIn({
-    required String idOrSlug,
-    required WalkInRequest request,
-  }) async {
-    try {
-      final response = await dio.post<Map<String, dynamic>>(
-        '/events/$idOrSlug/walk-in',
-        data: request.toJson(),
-      );
-      final raw = response.data?['data'];
-      if (raw is Map) {
-        return Registration.fromJson(Map<String, dynamic>.from(raw));
-      }
-      throw const ServerException('Unexpected walk-in response.');
-    } on DioException catch (e) {
-      throw ApiException.fromDioException(e);
-    }
-  }
-
-  RosterPage _parseRosterResponse(
+  RosterPage _parseResponse(
     Map<String, dynamic> body, {
     required int fallbackPage,
     required int fallbackPerPage,
@@ -156,19 +139,14 @@ class RosterRepository {
     final summaryRaw = body['summary'];
     final summary = summaryRaw is Map
         ? RegistrationSummary.fromJson(Map<String, dynamic>.from(summaryRaw))
-        : const RegistrationSummary(
-            total: 0,
-            checkedIn: 0,
-            pending: 0,
-            preReg: 0,
-            walkIn: 0,
-          );
+        : const RegistrationSummary(total: 0, checkedIn: 0);
 
     final dataRaw = body['data'];
     final items = dataRaw is List
         ? dataRaw
             .whereType<Map>()
             .map((r) => Registration.fromJson(Map<String, dynamic>.from(r)))
+            .where((r) => r.isCheckedIn)
             .toList()
         : const <Registration>[];
 
@@ -198,21 +176,12 @@ class RosterRepository {
 
   List<Registration> _filterLocally(
     List<Registration> all, {
-    required RosterStatusFilter status,
     required String? groupId,
     required String search,
   }) {
     final q = search.toLowerCase();
     return all.where((r) {
-      final matchesStatus = switch (status) {
-        RosterStatusFilter.all => true,
-        RosterStatusFilter.checkedIn => r.isCheckedIn,
-        RosterStatusFilter.registered => !r.isCheckedIn,
-        RosterStatusFilter.preReg => (r.source ?? '').toLowerCase() == 'pre_reg',
-        RosterStatusFilter.walkIn => (r.source ?? '').toLowerCase() == 'walk_in',
-      };
-      if (!matchesStatus) return false;
-
+      if (!r.isCheckedIn) return false;
       if (groupId != null && groupId.isNotEmpty) {
         if (groupId == 'unassigned') {
           if (r.groupId != null && r.groupId!.isNotEmpty) return false;
@@ -220,7 +189,6 @@ class RosterRepository {
           return false;
         }
       }
-
       if (q.isEmpty) return true;
       return r.fullName.toLowerCase().contains(q) ||
           (r.email ?? '').toLowerCase().contains(q) ||

@@ -9,80 +9,54 @@ import '../helpers/fake_http_adapter.dart';
 class _InMemoryTokenStore extends SecureTokenStore {
   String? accessToken = 'expired-supa-jwt';
   String? refreshToken = 'valid-refresh';
-  String? userId = 'uuid-123';
   String? email = 'admin@ilckl.org.my';
 
   @override
-  Future<StoredIlcklTokens> readIlcklTokens() async => StoredIlcklTokens(
+  Future<StoredSupabaseTokens> readSupabaseTokens() async => StoredSupabaseTokens(
         accessToken: accessToken,
         refreshToken: refreshToken,
-        userId: userId,
         email: email,
       );
 
   @override
-  Future<void> writeIlcklTokens({
+  Future<void> writeSupabaseTokens({
     required String accessToken,
     required String refreshToken,
     required int expiresInSeconds,
-    String? userId,
     String? email,
   }) async {
     this.accessToken = accessToken;
     this.refreshToken = refreshToken;
-    if (userId != null) this.userId = userId;
     if (email != null) this.email = email;
   }
 
   @override
-  Future<void> clearIlcklTokens() async {
+  Future<void> clearSupabaseTokens() async {
     accessToken = null;
     refreshToken = null;
-    userId = null;
     email = null;
   }
 }
 
 void main() {
-  test(
-      'concurrent 401s across BOTH ilcklAdminDio and detEventDio issue only ONE /auth/refresh',
-      () async {
+  test('concurrent 401s on detEventDio issue only ONE /auth/refresh', () async {
     final store = _InMemoryTokenStore();
     var refreshCalls = 0;
     var expiredCount = 0;
 
-    final refreshAdapter = FakeHttpClientAdapter((options) async {
-      refreshCalls++;
-      await Future<void>.delayed(const Duration(milliseconds: 25));
-      return FakeHttpClientAdapter.jsonResponse({
-        'access_token': 'fresh-supa-jwt',
-        'refresh_token': 'fresh-refresh',
-        'expires_in': 3600,
-      });
-    });
-
     final refresher = SupabaseTokenRefresher(
-      ilcklAdminBaseUrl: 'https://admin.ilckl.org.my/api/v1',
+      authBaseUrl: 'https://admin.ilckl.org.my/api/v1',
       tokenStore: store,
       onSessionExpired: () => expiredCount++,
-      httpClientAdapter: refreshAdapter,
-    );
-
-    final sharedAdapter = FakeHttpClientAdapter((options) async {
-      if (options.headers['Authorization'] == 'Bearer fresh-supa-jwt') {
-        return FakeHttpClientAdapter.jsonResponse({'ok': true});
-      }
-      return FakeHttpClientAdapter.jsonResponse(
-        {'message': 'JWT expired'},
-        statusCode: 401,
-      );
-    });
-
-    final ilcklDio = createIlcklAdminDio(
-      baseUrl: 'https://admin.ilckl.org.my/api/v1',
-      tokenStore: store,
-      supabaseRefresher: refresher,
-      httpClientAdapter: sharedAdapter,
+      httpClientAdapter: FakeHttpClientAdapter((_) async {
+        refreshCalls++;
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+        return FakeHttpClientAdapter.jsonResponse({
+          'access_token': 'fresh-supa-jwt',
+          'refresh_token': 'fresh-refresh',
+          'expires_in': 3600,
+        });
+      }),
     );
 
     final detDio = createDetEventDio(
@@ -90,19 +64,28 @@ void main() {
       authModeProvider: () async => EventAuthMode.supabaseJwt,
       tokenProvider: (_) async => store.accessToken,
       supabaseRefresher: refresher,
-      httpClientAdapter: sharedAdapter,
+      httpClientAdapter: FakeHttpClientAdapter((options) async {
+        if (options.headers['Authorization'] == 'Bearer fresh-supa-jwt') {
+          return FakeHttpClientAdapter.jsonResponse({'ok': true});
+        }
+        return FakeHttpClientAdapter.jsonResponse(
+          {'message': 'JWT expired'},
+          statusCode: 401,
+        );
+      }),
     );
 
     final results = await Future.wait([
-      ilcklDio.get<Map<String, dynamic>>('/me'),
       detDio.get<Map<String, dynamic>>('/me'),
-      detDio.get<Map<String, dynamic>>('/me/tickets'),
+      detDio.get<Map<String, dynamic>>('/events'),
+      detDio.get<Map<String, dynamic>>('/events/ev-1/registrations'),
     ]);
 
     expect(refreshCalls, 1);
     expect(expiredCount, 0);
     expect(store.accessToken, 'fresh-supa-jwt');
-    expect(store.userId, 'uuid-123');
+    expect(store.refreshToken, 'fresh-refresh');
+    expect(store.email, 'admin@ilckl.org.my');
     for (final res in results) {
       expect(res.data?['ok'], isTrue);
     }
@@ -114,7 +97,7 @@ void main() {
     var refreshCalls = 0;
 
     final refresher = SupabaseTokenRefresher(
-      ilcklAdminBaseUrl: 'https://admin.ilckl.org.my/api/v1',
+      authBaseUrl: 'https://admin.ilckl.org.my/api/v1',
       tokenStore: store,
       onSessionExpired: () {},
       httpClientAdapter: FakeHttpClientAdapter((_) async {
@@ -150,7 +133,7 @@ void main() {
     var expiredCount = 0;
 
     final refresher = SupabaseTokenRefresher(
-      ilcklAdminBaseUrl: 'https://admin.ilckl.org.my/api/v1',
+      authBaseUrl: 'https://admin.ilckl.org.my/api/v1',
       tokenStore: store,
       onSessionExpired: () => expiredCount++,
       httpClientAdapter: FakeHttpClientAdapter((_) async {

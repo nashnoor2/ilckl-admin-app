@@ -18,7 +18,7 @@ Future<void> main() async {
   var hasSupabaseSession = false;
   var hasClerkSession = false;
   try {
-    final tokens = await tokenStore.readIlcklTokens();
+    final tokens = await tokenStore.readSupabaseTokens();
     hasSupabaseSession = tokens.hasAccessToken;
     hasClerkSession = await clerkService.hasPersistedClient();
   } catch (_) {
@@ -27,7 +27,7 @@ Future<void> main() async {
   }
 
   final initialRoute =
-      (hasSupabaseSession || hasClerkSession) ? '/events' : '/setup';
+      (hasSupabaseSession || hasClerkSession) ? '/scan' : '/login';
 
   runApp(
     ProviderScope(
@@ -37,7 +37,7 @@ Future<void> main() async {
         clerkEventAuthServiceProvider.overrideWithValue(clerkService),
         initialRouteProvider.overrideWithValue(initialRoute),
       ],
-      child: const IlcklAdminApp(),
+      child: const IlcklScannerApp(),
     ),
   );
 }
